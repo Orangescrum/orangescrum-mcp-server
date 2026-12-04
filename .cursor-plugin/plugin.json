@@ -2,7 +2,7 @@
   "name": "orangescrum",
   "displayName": "Orangescrum MCP",
   "description": "Orangescrum plugin for Cursor with MCP and skills for tasks, sprints, defects, backlogs, status reports, and release readiness.",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "author": {
     "name": "Orangescrum",
     "url": "https://www.orangescrum.com"

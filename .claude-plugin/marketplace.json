@@ -1,24 +1,32 @@
 {
   "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
   "name": "orangescrum",
-  "description": "Orangescrum plugin marketplace for Claude Code",
+  "description": "Orangescrum plugins for Claude Code and Claude Cowork",
   "owner": {
     "name": "Orangescrum",
-    "email": "support@orangescrum.com"
+    "email": "support@orangescrum.com",
+    "url": "https://www.orangescrum.com"
+  },
+  "metadata": {
+    "description": "Orangescrum plugins for Claude Code and Claude Cowork",
+    "version": "1.1.0"
   },
   "plugins": [
     {
       "name": "orangescrum",
-      "displayName": "Orangescrum MCP",
-      "description": "Connect to Orangescrum. Search and create tasks, plan sprints, file defects, check release readiness, and bring project data into your development workflow.",
-      "version": "1.0.0",
+      "displayName": "Orangescrum",
+      "description": "Work in Orangescrum from Claude: tasks, standups, sprints, timelogs, test runs, defects, releases, risks, leave, wiki, and Scaled Agile planning.",
+      "version": "1.1.0",
       "author": {
         "name": "Orangescrum",
         "email": "support@orangescrum.com"
       },
       "source": "./",
       "category": "productivity",
-      "homepage": "https://github.com/Orangescrum/orangescrum-mcp-server"
+      "tags": ["project-management", "agile", "sprints", "test-management", "release-management"],
+      "homepage": "https://helpdesk.orangescrum.com/guide/mcp/introduction",
+      "repository": "https://github.com/Orangescrum/orangescrum-mcp-server",
+      "license": "Apache-2.0"
     }
   ]
 }
