@@ -48,6 +48,17 @@ AI agents: follow the section for the client you are running in, run the command
 
 ## Claude Code
 
+**Recommended: the Orangescrum plugin.** It adds the server plus 18 skills, 9 slash commands (such as `/orangescrum:my-tasks` and `/orangescrum:standup`), and 3 agents. In a session, run:
+
+```
+/plugin marketplace add Orangescrum/orangescrum-mcp-server
+/plugin install orangescrum@orangescrum
+```
+
+Then run `/orangescrum:connect`. It walks you through the sign-in and checks the connection. To sign in by hand, run `/mcp` and pick **plugin:orangescrum:orangescrum**. See [Claude plugin](../../README.md#claude-plugin) for every command, skill, and agent.
+
+**Server only, without the plugin:**
+
 ```bash
 claude mcp add --transport http orangescrum https://mcp.orangescrum.com/mcp/partner
 ```
@@ -56,7 +67,7 @@ Add `--scope user` to use it in every project, or `--scope project` to write it 
 
 **Sign in:** run `/mcp` in a session and pick `orangescrum`, or run `claude mcp login orangescrum` from the shell. Sign in before running `claude -p` or the Agent SDK, which cannot open a browser.
 
-**Plugin with skills:** `/plugin marketplace add Orangescrum/orangescrum-mcp-server`, then `/plugin install orangescrum@orangescrum`.
+Use one or the other. If you install the plugin while a server with the same URL is already configured, Claude Code keeps the one you added by hand and hides the plugin's copy. The plugin's commands and agents work with either, as long as the hand-added server is named `orangescrum`.
 
 ## OpenAI Codex CLI
 
