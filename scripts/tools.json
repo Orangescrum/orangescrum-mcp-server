@@ -594,6 +594,23 @@
       "reorder_checklist_groups"
     ]
   },
+  "taskLookup": {
+    "$comment": "How a branch reference maps to a task. The live get_task schema takes a numeric id or uniq_id, and search_tasks q matches title and description only.",
+    "get_task": {
+      "argument": "task_id",
+      "accepts": [
+        "numeric id",
+        "uniq_id"
+      ]
+    },
+    "search_tasks": {
+      "argument": "q",
+      "matches": [
+        "title",
+        "description"
+      ]
+    }
+  },
   "argumentNames": [
     "action",
     "action_item_id",
