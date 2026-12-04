@@ -251,6 +251,8 @@ This repository publishes the same MCP server and skills in several package form
 | Gemini extension | [`gemini-extension.json`](gemini-extension.json) | MCP server configuration embedded in the manifest |
 | MCP Registry | [`server.json`](server.json) | Remote server metadata |
 
+Cursor uses the MCP server and skills; slash commands and subagents are Claude only for now.
+
 The skills in [`skills/`](skills/) are what every packaged plugin installs. See [`skills/README.md`](skills/README.md) for what each one does.
 
 Both `mcp.json` and `.mcp.json` are intentional. Agent Plugins requires the root `mcp.json` filename and its portable transport vocabulary (`streamable-http`); existing clients continue to use `.mcp.json` and their native vocabulary (`http`). Keep their endpoint settings aligned when changing either file. `npm run validate` fails if they drift.
