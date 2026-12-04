@@ -571,6 +571,29 @@
     "unlink_risks",
     "unlink_wiki_page"
   ],
+  "workItemTypes": {
+    "$comment": "Values for the work_item_type argument on the per-work-item checklist tools.",
+    "values": [
+      "epic",
+      "feature",
+      "story",
+      "task",
+      "defect",
+      "test_scenario",
+      "test_case",
+      "test_defect",
+      "project",
+      "program"
+    ],
+    "tools": [
+      "add_checklist_group",
+      "add_checklist_group_from_template",
+      "create_custom_checklist_group",
+      "delete_work_item_checklist_group",
+      "get_work_item_checklist",
+      "reorder_checklist_groups"
+    ]
+  },
   "argumentNames": [
     "action",
     "action_item_id",

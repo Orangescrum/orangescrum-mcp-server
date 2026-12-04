@@ -15,7 +15,7 @@ Checklists keep definitions of done and review steps on the work item itself. Th
 
 ### Step 1: Find the work item
 
-Use `get_task` (or `search_tasks`) to get the numeric id. Checklist tools take `work_item_type` and `work_item_id`. Use the type that matches the item (for example `task`); if the server refuses the type, its error lists the accepted values, so retry once with the right one.
+Use `get_task` (or `search_tasks`) to get the numeric id. Checklist tools take `work_item_type` and `work_item_id`. `work_item_type` is one of `epic`, `feature`, `story`, `task`, `defect`, `test_scenario`, `test_case`, `test_defect`, `project`, or `program`; use the one that matches the item.
 
 ### Step 2: Read the checklist
 
