@@ -181,7 +181,7 @@ Or add the server yourself:
 
 | Client | Command or configuration |
 | --- | --- |
-| <img src="assets/clients/claude-code.svg" width="20" height="20" alt=""> Claude Code | `claude mcp add --transport http orangescrum https://mcp.orangescrum.com/mcp/partner`, then `/mcp` to sign in |
+| <img src="assets/clients/claude-code.svg" width="20" height="20" alt=""> Claude Code | `/plugin marketplace add Orangescrum/orangescrum-mcp-server`, then `/plugin install orangescrum@orangescrum` (see [Claude plugin](#claude-plugin)), or the server alone: `claude mcp add --transport http orangescrum https://mcp.orangescrum.com/mcp/partner`, then `/mcp` to sign in |
 | <img src="assets/clients/codex.svg" width="20" height="20" alt=""> Codex CLI | `codex mcp add orangescrum --url https://mcp.orangescrum.com/mcp/partner`, then `codex mcp login orangescrum` |
 | <img src="assets/clients/opencode.svg" width="20" height="20" alt=""> OpenCode | Add `{"mcp": {"orangescrum": {"type": "remote", "url": "https://mcp.orangescrum.com/mcp/partner"}}}` to `opencode.json`, then `opencode mcp auth orangescrum` |
 | <img src="assets/clients/github-copilot.svg" width="20" height="20" alt=""> GitHub Copilot CLI | `copilot mcp add --transport http orangescrum https://mcp.orangescrum.com/mcp/partner`, then `/mcp auth` |
@@ -202,6 +202,7 @@ Or add the server yourself:
 * [One-click setup](#one-click-setup)
 * [Supported clients](#supported-clients)
 * [Plugin packaging and compatibility](#plugin-packaging-and-compatibility)
+* [Claude plugin](#claude-plugin)
 * [Supported modules and tools](#supported-modules-and-tools)
 * [How the server exposes tools](#how-the-server-exposes-tools)
 * [MCP gateways](#mcp-gateways)
@@ -245,7 +246,7 @@ This repository publishes the same MCP server and skills in several package form
 | Format | Manifest and configuration | Shared components |
 | --- | --- | --- |
 | [Agent Plugins v1](https://agent-plugins.org/) | [`plugin.json`](plugin.json) and [`mcp.json`](mcp.json) | [`skills/`](skills/) |
-| Claude Code plugin | [`.claude-plugin/plugin.json`](.claude-plugin/plugin.json) and [`.claude-plugin/marketplace.json`](.claude-plugin/marketplace.json) | [`.mcp.json`](.mcp.json) and [`skills/`](skills/) |
+| Claude plugin (Claude Code, Cowork, Claude Desktop) | [`.claude-plugin/plugin.json`](.claude-plugin/plugin.json) and [`.claude-plugin/marketplace.json`](.claude-plugin/marketplace.json) | [`.mcp.json`](.mcp.json), [`skills/`](skills/), [`commands/`](commands/), and [`agents/`](agents/) |
 | Cursor plugin | [`.cursor-plugin/plugin.json`](.cursor-plugin/plugin.json) | [`.mcp.json`](.mcp.json) and [`skills/`](skills/) |
 | Gemini extension | [`gemini-extension.json`](gemini-extension.json) | MCP server configuration embedded in the manifest |
 | MCP Registry | [`server.json`](server.json) | Remote server metadata |
@@ -254,12 +255,100 @@ The skills in [`skills/`](skills/) are what every packaged plugin installs. See 
 
 Both `mcp.json` and `.mcp.json` are intentional. Agent Plugins requires the root `mcp.json` filename and its portable transport vocabulary (`streamable-http`); existing clients continue to use `.mcp.json` and their native vocabulary (`http`). Keep their endpoint settings aligned when changing either file. `npm run validate` fails if they drift.
 
-To install the Claude Code plugin with its skills:
+To install the Claude plugin with its skills, commands, and agents, see [Claude plugin](#claude-plugin).
+
+---
+
+## Claude plugin
+
+The Orangescrum plugin for Claude bundles the MCP server connection with 18 skills, 9 slash commands, and 3 agents. It works in Claude Code, and in Claude Cowork and Claude Desktop where plugins are available.
+
+### Install
+
+In Claude Code:
 
 ```
 /plugin marketplace add Orangescrum/orangescrum-mcp-server
 /plugin install orangescrum@orangescrum
 ```
+
+Then run `/orangescrum:connect`. It explains the sign-in and checks the connection with `get_current_user`.
+
+In Claude Cowork or Claude Desktop, open the plugins page, add the marketplace `Orangescrum/orangescrum-mcp-server`, and install **Orangescrum**. Menus change often; if a step does not match, use the app's own plugin help.
+
+To update later, run `/plugin marketplace update orangescrum`. To remove it, run `/plugin uninstall orangescrum@orangescrum`.
+
+### Sign in
+
+The plugin adds the server `https://mcp.orangescrum.com/mcp/partner`, which uses OAuth. The first time a tool runs (or when you run `/mcp` and pick **plugin:orangescrum:orangescrum**), a browser opens. Sign in, **pick the workspace** to connect, and approve the scopes. The token is bound to that one workspace. Approve write scopes only for the modules you want Claude to change; read scopes are enough for reports.
+
+### Commands
+
+| Command | What it does | Writes |
+| --- | --- | --- |
+| `/orangescrum:connect` | Explains sign-in and workspace choice, then checks the connection | No |
+| `/orangescrum:my-tasks [project]` | Your overdue, due-this-week, and in-progress tasks, with a suggested focus | No |
+| `/orangescrum:standup [project]` | Yesterday, today, and blockers, ready to paste | Only if you ask to post it |
+| `/orangescrum:create-task <description>` | Creates one task with project, owner, due date, and priority | Yes, after you confirm |
+| `/orangescrum:sprint-status [project]` | Active sprint progress and the tasks likely to slip | No |
+| `/orangescrum:log-time <hours> on <task>` | Logs time on a task | Yes, after you confirm |
+| `/orangescrum:file-defect <bug report>` | Checks for duplicates, then files a defect in Test Lab | Yes, after you confirm |
+| `/orangescrum:release-check <release>` | Go or no-go verdict with every blocker | No |
+| `/orangescrum:status-report <project> [period]` | Project status report from live data | Only if you ask to post it |
+
+Read-only commands pre-approve the read tools they use, so they run without permission prompts. No command pre-approves a write tool.
+
+### Skills
+
+Claude picks a skill when your request matches it, or you can call one by name, for example `/orangescrum:pi-planning`.
+
+| Skill | Use it to |
+| --- | --- |
+| `my-work` | See your own work and write your standup |
+| `capture-tasks-from-meeting-notes` | Turn meeting notes into assigned tasks |
+| `spec-to-backlog` | Break a spec into an epic, features, stories, and subtasks |
+| `sprint-planning` | Plan a sprint against capacity, start it, and close it out |
+| `sprint-dashboard` | Check how the active sprint is tracking |
+| `timelog-entry` | Log, review, and correct timelogs |
+| `link-git-work` | Post the current git branch and commits to a task and log the time (Claude Code only) |
+| `generate-status-report` | Write a project status report |
+| `test-run-execution` | Build a test plan, run it, record results, and raise defects |
+| `triage-defect` | Check a bug for duplicates and file it |
+| `release-readiness-check` | Decide whether a release can ship |
+| `release-notes` | Draft and save release notes from the release's items |
+| `risk-register-review` | Review and update the risk register |
+| `resource-utilization` | Answer capacity, utilization, and allocation questions |
+| `attendance-and-leave` | Clock in and out, apply for leave, approve leave |
+| `knowledge-base-page` | Find, draft, review, and publish wiki pages |
+| `pi-planning` | Run PI planning: WSJF, program board, objectives, ROAM risks, confidence vote |
+| `work-item-checklists` | Show and update checklists on work items |
+
+See [skills/README.md](skills/README.md) for the scopes each skill needs.
+
+### Agents
+
+| Agent | What it does | Writes |
+| --- | --- | --- |
+| `orangescrum:backlog-groomer` | Reviews a whole backlog and returns duplicates, unclear and unready items, and a suggested order | Only changes you approved, never closes or deletes |
+| `orangescrum:qa-test-runner` | Records many results in a Test Lab run, for example from JUnit or Playwright output, and files defects you approved | Results and defects only, never closes or deletes runs |
+| `orangescrum:release-manager` | Checks every upcoming release at once and returns one go or no-go table | No |
+
+Each agent gets only the read tools it needs plus the few writes named above. No agent has a delete tool.
+
+### How the plugin behaves
+
+* **It asks before it writes.** Every skill shows what it will create or change and waits for your yes. Nothing is deleted unless you ask for that exact deletion.
+* **It has no hooks.** Nothing runs in the background or on every tool call. `link-git-work` runs read-only `git` commands only when you ask it to.
+* **What it sends where:** the plugin itself runs no code. Tool calls go from Claude to `https://mcp.orangescrum.com/mcp/partner` and act as you, with your Orangescrum permissions. Nothing is sent anywhere else. See the [Orangescrum privacy policy](https://www.orangescrum.com/privacy-policy).
+
+### Troubleshooting the plugin
+
+* **The commands are missing.** Run `/plugin` and check that **orangescrum** is installed and enabled. Then start a new session.
+* **Tools are missing or return "not authenticated".** Run `/mcp`, pick **plugin:orangescrum:orangescrum**, and choose **Authenticate**.
+* **You also added the server by hand.** If `claude mcp list` shows another server with the same URL, Claude Code uses that one and hides the plugin's copy. Both work: the commands and agents accept the tool names from a server added as `orangescrum` or from the claude.ai **Orangescrum** connector. If you named it differently, remove it with `claude mcp remove <name>` so the plugin's server is used.
+* **A tool returns `403` naming a scope.** You did not grant that scope. Reconnect and approve it. If it is not offered, your workspace admin has not allowed it.
+* **You can't see a project.** You connected a different workspace. Reconnect and pick the other one.
+* **`link-git-work` does nothing in Cowork or Claude Desktop.** It needs a git repository and a shell, so it works only in Claude Code.
 
 ---
 
@@ -461,7 +550,7 @@ Use the `add_project_context` tool to store facts the assistant should always kn
 
 ### Use skills
 
-If you're using a desktop client like Claude, you can create or reuse skills for repeated tasks. [See the default Orangescrum MCP skills](skills/).
+If you're using a desktop client like Claude, you can create or reuse skills for repeated tasks. [See the default Orangescrum MCP skills](skills/). The [Claude plugin](#claude-plugin) installs them for you.
 
 ### Use the built-in prompts
 
