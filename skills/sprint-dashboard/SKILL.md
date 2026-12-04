@@ -76,3 +76,12 @@ If the user asks to move work, confirm the list, then call `assign_task_to_sprin
 
 - `assign_task_to_sprint` takes top-level tasks only. Move a subtask by moving its parent.
 - Use `list_task_statuses` for the project's real workflow names before describing a status.
+
+---
+
+## Rules
+
+- Show exactly what you will create or change, then wait for a clear yes before every write tool call.
+- Never call a delete, archive, remove, or cancel tool unless the user asks for that exact change.
+- A `403` that names a scope means the user did not grant it. Tell them the scope to approve when they reconnect (for example `mcp:sprints.write`), then stop. Do not work around it with other tools.
+- Use ids returned by the tools. Never guess an id.

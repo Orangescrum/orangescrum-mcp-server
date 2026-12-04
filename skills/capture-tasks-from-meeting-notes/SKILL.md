@@ -80,3 +80,12 @@ Report each created task with its title, owner, due date, and task id. List anyt
 - Run `get_current_user` once when the notes say "I" or "me", so those items go to the user.
 - Keep one task per action. Split "Priya and Sam will update the deck and email the client" into two tasks.
 - If an item depends on another, offer to link them with `add_task_dependency` after creation.
+
+---
+
+## Rules
+
+- Show exactly what you will create or change, then wait for a clear yes before every write tool call.
+- Never call a delete, archive, remove, or cancel tool unless the user asks for that exact change.
+- A `403` that names a scope means the user did not grant it. Tell them the scope to approve when they reconnect (for example `mcp:tasks.write`), then stop. Do not work around it with other tools.
+- Use ids returned by the tools. Never guess an id.
