@@ -20,3 +20,7 @@ jobs:
         run: npm test
       - name: Validate manifests, skills, commands, and agents
         run: npm run validate
+      - name: Install Claude Code
+        run: npm install -g @anthropic-ai/claude-code@2.1.336
+      - name: Validate the Claude plugin
+        run: claude plugin validate . --strict
