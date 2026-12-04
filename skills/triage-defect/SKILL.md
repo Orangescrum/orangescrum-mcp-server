@@ -68,11 +68,13 @@ create_defect(
   severity="critical",
   priority="high",
   environment="staging, Chrome 130",
-  found_in_version="4.2.0"
+  component="Checkout",
+  found_in_version="4.2.0",
+  tags=["checkout", "timeout"]
 )
 ```
 
-Use the workspace's own severity and priority values; `list_test_lookups` returns them.
+Use the workspace's own severity and priority values; `list_test_lookups` returns them. Use `expected` and `actual` for a defect's results; `expected_result` is a test case field, not a defect field.
 
 ### Step 5: Link related defects
 

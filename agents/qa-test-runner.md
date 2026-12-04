@@ -69,7 +69,7 @@ The calling prompt names the run (id or name) and the results source: a path to 
 
 - If the prompt does not say the mapping is approved, stop after step 3 and return the mapping for approval.
 - When approved, call `record_test_result` with the item ids and status (`passed`, `failed`, `blocked`, `skipped`, `retest`). Group items with the same status and no comment into one call; give each failure its own call with the failure message as `comment` and `elapsed_sec` when known.
-- Raise a defect only for failures the prompt says to file. Before each, search `list_defects` for an open defect on the same case; if one exists, add a comment with `add_test_comment` instead. New defects use `create_defect` with `project_id`, `title`, `run_id`, and `case_id`, plus severity values from `list_test_lookups`.
+- Raise a defect only for failures the prompt says to file. Before each, search `list_defects` for an open defect on the same case; if one exists, add a comment with `add_test_comment` instead. New defects use `create_defect` with `project_id`, `title`, `description`, `steps_to_reproduce`, `expected`, `actual`, `severity`, `environment`, `run_id`, and `case_id`; take severity values from `list_test_lookups` and use `expected` and `actual`, not `expected_result`.
 - Never close, rerun, or delete runs. Recommend it in the summary instead.
 - If a call returns `403` naming a scope, stop and report the scope the user must approve.
 

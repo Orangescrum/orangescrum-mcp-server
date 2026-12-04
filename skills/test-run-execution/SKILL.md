@@ -45,7 +45,7 @@ Statuses: `untested`, `passed`, `failed`, `blocked`, `skipped`, `retest`. Severa
 
 ### Step 5: Raise defects for failures
 
-For each failure the user wants tracked, follow the duplicate check in the `triage-defect` skill, then call `create_defect` with `project_id`, `title`, and the `run_id` and `case_id` so the defect links back to the run.
+For each failure the user wants tracked, follow the duplicate check in the `triage-defect` skill, then call `create_defect` with `project_id`, `title`, `description`, `steps_to_reproduce`, `expected`, `actual`, `severity`, `environment`, and the `run_id` and `case_id` so the defect links back to the run. Use `expected` and `actual` for the defect's results, not `expected_result`.
 
 ### Step 6: Summarize and close
 
