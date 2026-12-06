@@ -571,100 +571,6 @@
     "unlink_risks",
     "unlink_wiki_page"
   ],
-  "workItemTypes": {
-    "$comment": "Values for the work_item_type argument on the per-work-item checklist tools.",
-    "values": [
-      "epic",
-      "feature",
-      "story",
-      "task",
-      "defect",
-      "test_scenario",
-      "test_case",
-      "test_defect",
-      "project",
-      "program"
-    ],
-    "tools": [
-      "add_checklist_group",
-      "add_checklist_group_from_template",
-      "create_custom_checklist_group",
-      "delete_work_item_checklist_group",
-      "get_work_item_checklist",
-      "reorder_checklist_groups"
-    ]
-  },
-  "taskLookup": {
-    "$comment": "How a branch reference maps to a task. The live get_task schema takes a numeric id or uniq_id, and search_tasks q matches title and description only.",
-    "get_task": {
-      "argument": "task_id",
-      "accepts": [
-        "numeric id",
-        "uniq_id"
-      ]
-    },
-    "search_tasks": {
-      "argument": "q",
-      "matches": [
-        "title",
-        "description"
-      ]
-    }
-  },
-  "toolArguments": {
-    "$comment": "Arguments from the live input schema for tools whose export is cut short. expected and actual are defect fields; expected_result belongs to test cases.",
-    "create_defect": [
-      "project_id",
-      "title",
-      "description",
-      "steps_to_reproduce",
-      "expected",
-      "actual",
-      "severity",
-      "priority",
-      "status",
-      "resolution",
-      "resolution_note",
-      "root_cause",
-      "environment",
-      "component",
-      "found_in_version",
-      "fixed_in_version",
-      "assigned_to",
-      "due_date",
-      "reported_at",
-      "run_id",
-      "case_id",
-      "tags",
-      "custom",
-      "external_provider",
-      "external_ref",
-      "external_url"
-    ],
-    "create_test_case": [
-      "project_id",
-      "title",
-      "description",
-      "preconditions",
-      "steps",
-      "expected_result",
-      "template",
-      "gherkin",
-      "priority",
-      "type",
-      "state",
-      "automation_status",
-      "automation_ref",
-      "suite_id",
-      "scenario_id",
-      "owner_id",
-      "estimate_min",
-      "tags",
-      "params",
-      "dataset_id",
-      "custom"
-    ]
-  },
   "argumentNames": [
     "action",
     "action_item_id",
@@ -981,5 +887,99 @@
     "work_location_id",
     "workflow_id",
     "year"
-  ]
+  ],
+  "workItemTypes": {
+    "$comment": "Values for the work_item_type argument on the per-work-item checklist tools.",
+    "values": [
+      "epic",
+      "feature",
+      "story",
+      "task",
+      "defect",
+      "test_scenario",
+      "test_case",
+      "test_defect",
+      "project",
+      "program"
+    ],
+    "tools": [
+      "add_checklist_group",
+      "add_checklist_group_from_template",
+      "create_custom_checklist_group",
+      "delete_work_item_checklist_group",
+      "get_work_item_checklist",
+      "reorder_checklist_groups"
+    ]
+  },
+  "taskLookup": {
+    "$comment": "How a branch reference maps to a task. The live get_task schema takes a numeric id or uniq_id, and search_tasks q matches title and description only.",
+    "get_task": {
+      "argument": "task_id",
+      "accepts": [
+        "numeric id",
+        "uniq_id"
+      ]
+    },
+    "search_tasks": {
+      "argument": "q",
+      "matches": [
+        "title",
+        "description"
+      ]
+    }
+  },
+  "toolArguments": {
+    "$comment": "Arguments from the live input schema for tools whose export is cut short. expected and actual are defect fields; expected_result belongs to test cases.",
+    "create_defect": [
+      "project_id",
+      "title",
+      "description",
+      "steps_to_reproduce",
+      "expected",
+      "actual",
+      "severity",
+      "priority",
+      "status",
+      "resolution",
+      "resolution_note",
+      "root_cause",
+      "environment",
+      "component",
+      "found_in_version",
+      "fixed_in_version",
+      "assigned_to",
+      "due_date",
+      "reported_at",
+      "run_id",
+      "case_id",
+      "tags",
+      "custom",
+      "external_provider",
+      "external_ref",
+      "external_url"
+    ],
+    "create_test_case": [
+      "project_id",
+      "title",
+      "description",
+      "preconditions",
+      "steps",
+      "expected_result",
+      "template",
+      "gherkin",
+      "priority",
+      "type",
+      "state",
+      "automation_status",
+      "automation_ref",
+      "suite_id",
+      "scenario_id",
+      "owner_id",
+      "estimate_min",
+      "tags",
+      "params",
+      "dataset_id",
+      "custom"
+    ]
+  }
 }
