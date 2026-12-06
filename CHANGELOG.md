@@ -2,7 +2,7 @@
 
 All notable changes to the packaged plugins and manifests in this repository. The MCP server itself is versioned and deployed separately.
 
-## 1.1.0 (unreleased)
+## 1.1.0 (2026-12-06)
 
 ### Added
 
