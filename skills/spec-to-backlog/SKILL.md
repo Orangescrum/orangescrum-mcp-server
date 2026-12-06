@@ -53,3 +53,12 @@ Create in this order so every child has its parent id. If one call fails, stop, 
 Return the hierarchy with each item's id. Offer to:
 - add dependencies between stories with `add_task_dependency`
 - place stories in a sprint with `assign_task_to_sprint`
+
+---
+
+## Rules
+
+- Show exactly what you will create or change, then wait for a clear yes before every write tool call.
+- Never call a delete, archive, remove, or cancel tool unless the user asks for that exact change.
+- A `403` that names a scope means the user did not grant it. Tell them the scope to approve when they reconnect (for example `mcp:epics.write`), then stop. Do not work around it with other tools.
+- Use ids returned by the tools. Never guess an id.

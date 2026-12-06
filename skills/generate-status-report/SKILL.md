@@ -58,4 +58,5 @@ Offer to post the report as a comment on a tracking task with `add_task_comment`
 
 - Quote numbers from tool results only. Never estimate counts.
 - Call out data you could not fetch (for example, a missing `mcp:timelogs.read` scope) instead of leaving a silent gap.
-- Do not change any task while building a report.
+- Do not change any task while building a report. Posting the report (`add_task_comment`, `add_project_context`) is a write: show it and wait for a yes first.
+- A `403` that names a scope means the user did not grant it. Name the scope (for example `mcp:timelogs.read`), leave that part out of the report, and say so.

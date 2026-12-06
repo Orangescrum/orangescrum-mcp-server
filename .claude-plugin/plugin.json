@@ -1,10 +1,39 @@
 {
   "name": "orangescrum",
-  "displayName": "Orangescrum MCP",
-  "description": "Connect to Orangescrum. Search and create tasks, plan sprints, file defects, check release readiness, and bring project data into your development workflow.",
+  "displayName": "Orangescrum",
+  "version": "1.1.0",
+  "description": "Work in Orangescrum from Claude: see your tasks, run standups, plan and close sprints, log time, run test plans, file defects, check release readiness, review risks, manage leave, write wiki pages, and plan program increments.",
   "author": {
-    "name": "Orangescrum"
+    "name": "Orangescrum",
+    "email": "support@orangescrum.com",
+    "url": "https://www.orangescrum.com"
   },
+  "homepage": "https://helpdesk.orangescrum.com/guide/mcp/introduction",
+  "repository": "https://github.com/Orangescrum/orangescrum-mcp-server",
+  "license": "Apache-2.0",
+  "keywords": [
+    "orangescrum",
+    "project-management",
+    "tasks",
+    "sprints",
+    "timesheets",
+    "test-management",
+    "release-management",
+    "risk-management",
+    "wiki",
+    "scaled-agile"
+  ],
+  "icon": "./assets/logo.svg",
+  "documentationUrl": "https://helpdesk.orangescrum.com/guide/mcp/introduction",
+  "supportUrl": "https://github.com/Orangescrum/orangescrum-mcp-server/issues",
+  "privacyPolicyUrl": "https://www.orangescrum.com/privacy-policy",
+  "termsOfServiceUrl": "https://www.orangescrum.com/terms-of-service",
   "mcpServers": "./.mcp.json",
-  "skills": "./skills/"
+  "skills": "./skills/",
+  "commands": "./commands/",
+  "agents": [
+    "./agents/backlog-groomer.md",
+    "./agents/qa-test-runner.md",
+    "./agents/release-manager.md"
+  ]
 }

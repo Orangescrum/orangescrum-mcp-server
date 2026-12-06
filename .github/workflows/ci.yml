@@ -1,0 +1,26 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Run tests
+        run: npm test
+      - name: Validate manifests, skills, commands, and agents
+        run: npm run validate
+      - name: Install Claude Code
+        run: npm install -g @anthropic-ai/claude-code@2.1.336
+      - name: Validate the Claude plugin
+        run: claude plugin validate . --strict

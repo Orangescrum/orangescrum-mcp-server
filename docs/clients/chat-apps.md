@@ -47,6 +47,8 @@ After connecting, check it works by asking: *"Use Orangescrum to show who I am s
 
 Claude Desktop uses the same connectors as your Claude.ai account. The Free plan allows one custom connector.
 
+**Plugin for Cowork and Claude Desktop:** where your plan offers plugins, you can install the Orangescrum plugin instead of adding the connector by hand. It adds the same server plus skills and slash commands such as `/orangescrum:standup` and `/orangescrum:release-check`. Open the plugins page, add the marketplace `Orangescrum/orangescrum-mcp-server`, install **Orangescrum**, then select **Connect** on its connector and sign in. Run `/orangescrum:connect` to check it. The `link-git-work` skill needs a git repository and a shell, so it works only in Claude Code. See [Claude plugin](../../README.md#claude-plugin).
+
 ## ChatGPT
 
 On the web (custom servers cannot be added from the mobile apps):

@@ -1,6 +1,9 @@
-# Publishing to the MCP Registry
+# Publishing
 
-This runbook is for maintainers. It covers the one-time namespace setup and every later release of `server.json` to the official [MCP Registry](https://registry.modelcontextprotocol.io).
+This runbook is for maintainers. It covers two things:
+
+* the official [MCP Registry](https://registry.modelcontextprotocol.io): the one-time namespace setup and every later release of `server.json`
+* the [Claude plugin](#claude-plugin-releases-and-the-anthropic-plugin-directory): releasing a new version and submitting it to Anthropic's plugin directory
 
 The registry stores metadata only. It never hosts or proxies the server; clients read `server.json` from the registry and connect straight to `https://mcp.orangescrum.com/mcp/partner`.
 
@@ -49,8 +52,8 @@ The TXT record must sit on the apex (`orangescrum.com`), not on a subdomain such
      -d '{"jsonrpc":"2.0","method":"ping","id":1}'
    ```
 
-2. Bump `version` in `server.json`. The registry rejects a version it has already seen. Keep the plugin manifests' versions aligned if the plugin content changed too.
-3. If the server added, renamed, or removed tools, update `scripts/tools.json` and the counts in the README module table.
+2. Bump `version` in `server.json`. The registry rejects a version it has already seen. Every manifest shares one version (`server.json`, `package.json`, `plugin.json`, `.claude-plugin/plugin.json`, `.claude-plugin/marketplace.json`, `.cursor-plugin/plugin.json`, `gemini-extension.json`), and `npm run validate` fails if they differ.
+3. If the server added, renamed, or removed tools, export its tool list and run `node scripts/update-tools.mjs <export.json>` to rebuild `scripts/tools.json`, then update the counts in the README module table.
 4. Run `npm run validate` and `npm test`, then `mcp-publisher validate server.json` for the registry's own checks.
 
 ## Publish
@@ -83,3 +86,54 @@ Downstream catalogs read the registry on their own schedule and decide independe
 ## Changing the endpoint later
 
 Each remote URL can belong to only one server name, and old versions stay in the registry. To move to a new URL, publish a new version whose `remotes` lists the new URL (and the old one too, while it still works), then update `.mcp.json`, `mcp.json`, and `gemini-extension.json` in the same pull request. `npm run validate` fails if they disagree.
+
+---
+
+## Claude plugin releases and the Anthropic plugin directory
+
+The Claude plugin lives in this repository: `.claude-plugin/plugin.json`, `.claude-plugin/marketplace.json`, `.mcp.json`, `skills/`, `commands/`, and `agents/`. Users who added the marketplace get a new version when the `version` in `.claude-plugin/plugin.json` changes, so raise it with every plugin change.
+
+### Before every plugin release
+
+1. Raise the version in every manifest (see [Before every release](#before-every-release)) and add an entry to [CHANGELOG.md](../CHANGELOG.md).
+2. Run the checks:
+
+   ```bash
+   npm test
+   npm run validate
+   claude plugin validate . --strict
+   ```
+
+   `claude plugin validate` comes with Claude Code. `--strict` fails on warnings too, and its "plugin directory checks" are a subset of what the directory runs.
+3. Load the plugin from your checkout and check that it starts with no errors:
+
+   ```bash
+   claude --plugin-dir . --debug-file /tmp/orangescrum-plugin.log
+   ```
+
+   In the session, `/help` should list the nine `/orangescrum:` commands, and `/agents` the three `orangescrum:` agents. The log should say `Loaded 9 commands`, `Loaded 18 skills`, and one `Loaded agent` line per agent, with no plugin errors.
+4. Test on each surface users will use: run `/orangescrum:connect` in Claude Code, and install the plugin from the marketplace in Claude Cowork or Claude Desktop. Sign in with a test workspace and run at least `/orangescrum:my-tasks`, `/orangescrum:create-task`, and `/orangescrum:release-check`.
+5. Merge to `main`. Users pick the version up with `/plugin marketplace update orangescrum`.
+
+### Submit to the Anthropic plugin directory
+
+The directory lists plugins in Claude Code, Cowork, and Claude chat. Submitting needs a paid Claude plan; on Team and Enterprise plans an Owner submits.
+
+1. **Submit the server as a connector first (recommended).** In the portal, submit `https://mcp.orangescrum.com/mcp/partner` as an **MCP connector**. The plugin's `.mcp.json` points at the same URL, so users see one set of tools. Connector review checks that every tool has a `title` and the right `readOnlyHint` or `destructiveHint`, that read and write tools are separate, and that descriptions match behavior. Those are server-side changes in the backend repository. Reviewers ask for test access to an OAuth server: prepare a test workspace and account.
+2. **Check the listing fields.** The portal reads them from `.claude-plugin/plugin.json` and this README: `name`, `displayName`, `description`, `version`, `author`, `license`, `icon` (`assets/logo.svg`), `documentationUrl`, `supportUrl`, `privacyPolicyUrl`, and `termsOfServiceUrl`. Change them in those files, not in the portal.
+3. **Open the portal** at <https://claude.ai/directory/manage>, select **Submit new**, and choose **Plugin bundle**.
+4. **Source:** enter the repository `Orangescrum/orangescrum-mcp-server`, leave the plugin path empty (the plugin is at the root), and pick the branch or tag. Select **Validate**, fix anything it blocks, push, and select **Re-validate**. The repository must be public before the listing is published.
+5. **Data handling:** the plugin reads Orangescrum data through the connector only, sends nothing to other services, stores nothing itself, and is not meant for people under 18.
+6. **Compliance:** give a contact email (for example the support address) and accept the four acknowledgements.
+7. **Review and submit:** choose how new versions reach the directory (the GitHub push webhook is the default) and whether passing versions publish automatically. Select **Submit for review**.
+
+Every version gets automated validation and a security scan, and a person reviews a new listing before it goes live. Review time is not fixed; follow the status in the portal. If a decision is wrong, use **Appeal this decision** on the plugin page.
+
+For the current rules, see Anthropic's [plugin submission guide](https://claude.com/docs/plugins/submit) and [pre-submission checklist](https://claude.com/docs/plugins/pre-submission-checklist).
+
+### Directory rules this repository already meets
+
+* `.claude-plugin/plugin.json` exists, the name is lowercase with no reserved words, and `description`, `author`, `version`, and `license` are set. A `LICENSE` file is at the root.
+* The README is far over the 40-word minimum and says what the plugin runs and sends ([How the plugin behaves](../README.md#how-the-plugin-behaves)).
+* `.mcp.json` uses `type: "http"` and an `https://` URL. There are no local servers, bundles, hooks, scripts, or secrets.
+* Files are text or SVG, each well under 256 KiB.

@@ -68,11 +68,13 @@ create_defect(
   severity="critical",
   priority="high",
   environment="staging, Chrome 130",
-  found_in_version="4.2.0"
+  component="Checkout",
+  found_in_version="4.2.0",
+  tags=["checkout", "timeout"]
 )
 ```
 
-Use the workspace's own severity and priority values; `list_test_lookups` returns them.
+Use the workspace's own severity and priority values; `list_test_lookups` returns them. Use `expected` and `actual` for a defect's results; `expected_result` is a test case field, not a defect field.
 
 ### Step 5: Link related defects
 
@@ -81,3 +83,12 @@ For a regression or near-duplicate, call `add_defect_relation` with `relation` s
 ### Step 6: Summarize
 
 Report the defect's BUG number and title, what you created or updated, and any related defects you linked.
+
+---
+
+## Rules
+
+- Show exactly what you will create or change, then wait for a clear yes before every write tool call.
+- Never call a delete, archive, remove, or cancel tool unless the user asks for that exact change.
+- A `403` that names a scope means the user did not grant it. Tell them the scope to approve when they reconnect (for example `mcp:tests.write`), then stop. Do not work around it with other tools.
+- Use ids returned by the tools. Never guess an id.
