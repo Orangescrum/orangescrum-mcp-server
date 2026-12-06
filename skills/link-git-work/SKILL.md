@@ -31,7 +31,7 @@ Look for a task reference in the branch name, then in the commit messages:
 - a 32-character hex string: a task `uniq_id`
 - `#123`, `OS-123`, `task-123`, or `123-some-title`: the task number `123`
 
-Check `taskLookup` in `scripts/tools.json` before calling `get_task`: it takes a numeric id or a `uniq_id`, not the task number users see. So:
+`get_task` takes a numeric id or a `uniq_id`, not the task number users see. So:
 - With a `uniq_id`, call `get_task` with it.
 - With a task number, do not pass the number to `get_task`. Call `search_tasks` with `q` set to the words from the branch name: `feature/123-login-page` gives `login page`. Drop the number and generic prefixes such as `feature` or `bugfix`, and turn hyphens into spaces. `search_tasks` matches task title and description only, not the task number. Add `project_id` if the user named a project.
 
