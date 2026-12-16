@@ -32,10 +32,10 @@ test('the repository passes validation', () => {
 });
 
 test('an endpoint that drifts from server.json is reported', () => {
-  const errors = validateCopy((dir) => editJson(dir, '.mcp.json', (d) => {
+  const errors = validateCopy((dir) => editJson(dir, 'claude-plugin/.mcp.json', (d) => {
     d.mcpServers.orangescrum.url = 'https://example.com/mcp';
   }));
-  assert.ok(errors.some((e) => e.startsWith('.mcp.json') && e.includes('does not match')));
+  assert.ok(errors.some((e) => e.startsWith('claude-plugin/.mcp.json') && e.includes('does not match')));
 });
 
 test('a registry description over 100 characters is reported', () => {
@@ -54,7 +54,7 @@ test('a name outside the com.orangescrum namespace is reported', () => {
 
 test('a skill that calls an unknown tool is reported', () => {
   const errors = validateCopy((dir) => {
-    const file = join(dir, 'skills/triage-defect/SKILL.md');
+    const file = join(dir, 'claude-plugin/skills/triage-defect/SKILL.md');
     writeFileSync(file, `${readFileSync(file, 'utf8')}\nThen call \`create_bug_ticket\`.\n`);
   });
   assert.ok(errors.some((e) => e.includes('unknown tool "create_bug_ticket"')));
@@ -62,7 +62,7 @@ test('a skill that calls an unknown tool is reported', () => {
 
 test('a skill whose name does not match its directory is reported', () => {
   const errors = validateCopy((dir) => {
-    const file = join(dir, 'skills/sprint-dashboard/SKILL.md');
+    const file = join(dir, 'claude-plugin/skills/sprint-dashboard/SKILL.md');
     writeFileSync(file, readFileSync(file, 'utf8').replace('name: sprint-dashboard', 'name: sprint-board'));
   });
   assert.ok(errors.some((e) => e.includes('must match its directory')));
@@ -119,90 +119,99 @@ test('parseFrontmatter reads strings, quoted strings, and lists', () => {
 });
 
 test('a missing required command is reported', () => {
-  const errors = validateCopy((dir) => rmSync(join(dir, 'commands/connect.md')));
-  assert.ok(errors.some((e) => e.startsWith('commands/connect.md') && e.includes('required')));
+  const errors = validateCopy((dir) => rmSync(join(dir, 'claude-plugin/commands/connect.md')));
+  assert.ok(errors.some((e) => e.startsWith('claude-plugin/commands/connect.md') && e.includes('required')));
 });
 
 test('a command without a description is reported', () => {
-  const errors = validateCopy((dir) => edit(dir, 'commands/standup.md', (t) => t.replace(/^description: .*\n/m, '')));
-  assert.ok(errors.some((e) => e.startsWith('commands/standup.md') && e.includes('description is required')));
+  const errors = validateCopy((dir) => edit(dir, 'claude-plugin/commands/standup.md', (t) => t.replace(/^description: .*\n/m, '')));
+  assert.ok(errors.some((e) => e.startsWith('claude-plugin/commands/standup.md') && e.includes('description is required')));
 });
 
 test('a command that uses $ARGUMENTS without argument-hint is reported', () => {
-  const errors = validateCopy((dir) => edit(dir, 'commands/my-tasks.md', (t) => t.replace(/^argument-hint: .*\n/m, '')));
-  assert.ok(errors.some((e) => e.startsWith('commands/my-tasks.md') && e.includes('argument-hint')));
+  const errors = validateCopy((dir) => edit(dir, 'claude-plugin/commands/my-tasks.md', (t) => t.replace(/^argument-hint: .*\n/m, '')));
+  assert.ok(errors.some((e) => e.startsWith('claude-plugin/commands/my-tasks.md') && e.includes('argument-hint')));
 });
 
-test('a command that pre-approves a write tool is reported', () => {
-  const errors = validateCopy((dir) => edit(dir, 'commands/my-tasks.md', (t) => t.replace(
-    /^allowed-tools: (.*)$/m,
-    (_, list) => `allowed-tools: ${list}, ${PREFIXES.map((p) => `${p}update_task`).join(', ')}`,
+test('a command with allowed-tools is reported', () => {
+  const errors = validateCopy((dir) => edit(dir, 'claude-plugin/commands/my-tasks.md', (t) => t.replace(
+    /^description: (.*)$/m,
+    (line) => `${line}\nallowed-tools: ${PLUGIN}get_task`,
   )));
-  assert.ok(errors.some((e) => e.startsWith('commands/my-tasks.md') && e.includes('write tool update_task')));
+  assert.ok(errors.some((e) => e.startsWith('claude-plugin/commands/my-tasks.md') && e.includes('allowed-tools is refused')));
 });
 
-test('a command that lists a tool under only one prefix is reported', () => {
-  const errors = validateCopy((dir) => edit(dir, 'commands/my-tasks.md', (t) => t.replace(
-    /^allowed-tools: (.*)$/m,
-    (_, list) => `allowed-tools: ${list}, ${PLUGIN}get_task`,
-  )));
-  assert.ok(errors.some((e) => e.includes('lists get_task but not mcp__orangescrum__get_task')));
+test('a script in the plugin folder is reported', () => {
+  const errors = validateCopy((dir) => writeFileSync(join(dir, 'claude-plugin/build.mjs'), 'console.log(1);\n'));
+  assert.ok(errors.some((e) => e.startsWith('claude-plugin/build.mjs') && e.includes('not allowed in the plugin folder')));
+});
+
+test('a package.json in the plugin folder is reported', () => {
+  const errors = validateCopy((dir) => writeFileSync(join(dir, 'claude-plugin/package.json'), '{}\n'));
+  assert.ok(errors.some((e) => e.startsWith('claude-plugin/package.json') && e.includes('not allowed')));
+});
+
+test('a marketplace source outside the plugin folder is reported', () => {
+  const errors = validateCopy((dir) => editJson(dir, '.claude-plugin/marketplace.json', (d) => {
+    d.plugins[0].source = './';
+  }));
+  assert.ok(errors.some((e) => e.includes('source must be "./claude-plugin"')));
 });
 
 test('a command that calls an unknown tool is reported', () => {
-  const errors = validateCopy((dir) => edit(dir, 'commands/create-task.md', (t) => `${t}\nThen call \`create_ticket_fast\`.\n`));
+  const errors = validateCopy((dir) => edit(dir, 'claude-plugin/commands/create-task.md', (t) => `${t}\nThen call \`create_ticket_fast\`.\n`));
   assert.ok(errors.some((e) => e.includes('unknown tool "create_ticket_fast"')));
 });
 
 test('an undocumented command is reported', () => {
-  const errors = validateCopy((dir) => writeFileSync(join(dir, 'commands/extra-thing.md'), '---\ndescription: Extra\n---\nBody\n'));
+  const errors = validateCopy((dir) => writeFileSync(join(dir, 'claude-plugin/commands/extra-thing.md'), '---\ndescription: Extra\n---\nBody\n'));
   assert.ok(errors.some((e) => e.startsWith('README.md') && e.includes('/orangescrum:extra-thing')));
 });
 
 test('an agent whose name does not match its file is reported', () => {
-  const errors = validateCopy((dir) => edit(dir, 'agents/release-manager.md', (t) => t.replace('name: release-manager', 'name: release-boss')));
-  assert.ok(errors.some((e) => e.startsWith('agents/release-manager.md') && e.includes('must match the file name')));
+  const errors = validateCopy((dir) => edit(dir, 'claude-plugin/agents/release-manager.md', (t) => t.replace('name: release-manager', 'name: release-boss')));
+  assert.ok(errors.some((e) => e.startsWith('claude-plugin/agents/release-manager.md') && e.includes('must match the file name')));
 });
 
 test('an agent with a destructive tool is reported', () => {
-  const errors = validateCopy((dir) => edit(dir, 'agents/backlog-groomer.md', (t) => t.replace(
+  const errors = validateCopy((dir) => edit(dir, 'claude-plugin/agents/backlog-groomer.md', (t) => t.replace(
     /^tools:\n/m,
     `tools:\n${PREFIXES.map((p) => `  - ${p}delete_defect\n`).join('')}`,
   )));
-  assert.ok(errors.some((e) => e.startsWith('agents/backlog-groomer.md') && e.includes('destructive tool delete_defect')));
+  assert.ok(errors.some((e) => e.startsWith('claude-plugin/agents/backlog-groomer.md') && e.includes('destructive tool delete_defect')));
 });
 
 test('an agent with an unknown MCP tool is reported', () => {
-  const errors = validateCopy((dir) => edit(dir, 'agents/backlog-groomer.md', (t) => t.replace(/^tools:\n/m, `tools:\n  - ${PLUGIN}groom_everything\n`)));
+  const errors = validateCopy((dir) => edit(dir, 'claude-plugin/agents/backlog-groomer.md', (t) => t.replace(/^tools:\n/m, `tools:\n  - ${PLUGIN}groom_everything\n`)));
   assert.ok(errors.some((e) => e.includes('groom_everything') && e.includes('not a tool the server exposes')));
 });
 
 test('an agent with a field plugins ignore is reported', () => {
-  const errors = validateCopy((dir) => edit(dir, 'agents/qa-test-runner.md', (t) => t.replace('model: sonnet', 'model: sonnet\npermissionMode: acceptEdits')));
-  assert.ok(errors.some((e) => e.startsWith('agents/qa-test-runner.md') && e.includes('permissionMode is ignored')));
+  const errors = validateCopy((dir) => edit(dir, 'claude-plugin/agents/qa-test-runner.md', (t) => t.replace('model: sonnet', 'model: sonnet\npermissionMode: acceptEdits')));
+  assert.ok(errors.some((e) => e.startsWith('claude-plugin/agents/qa-test-runner.md') && e.includes('permissionMode is ignored')));
 });
 
 test('an agent file that the manifest does not list is reported', () => {
-  const errors = validateCopy((dir) => writeFileSync(join(dir, 'agents/extra.md'), '---\nname: extra\ndescription: Extra\ntools: Read\n---\nBody\n'));
-  assert.ok(errors.some((e) => e.startsWith('.claude-plugin/plugin.json') && e.includes('./agents/extra.md')));
+  const errors = validateCopy((dir) => writeFileSync(join(dir, 'claude-plugin/agents/extra.md'), '---\nname: extra\ndescription: Extra\ntools: Read\n---\nBody\n'));
+  assert.ok(errors.some((e) => e.startsWith('claude-plugin/.claude-plugin/plugin.json') && e.includes('./agents/extra.md')));
 });
 
 test('a manifest path without ./ is reported', () => {
-  const errors = validateCopy((dir) => editJson(dir, '.claude-plugin/plugin.json', (d) => {
+  const errors = validateCopy((dir) => editJson(dir, 'claude-plugin/.claude-plugin/plugin.json', (d) => {
     d.mcpServers = '.mcp.json';
   }));
-  assert.ok(errors.some((e) => e.startsWith('.claude-plugin/plugin.json') && e.includes('must start with ./')));
+  assert.ok(errors.some((e) => e.startsWith('claude-plugin/.claude-plugin/plugin.json') && e.includes('must start with ./')));
 });
 
 test('a Claude manifest without a privacy policy is reported', () => {
-  const errors = validateCopy((dir) => editJson(dir, '.claude-plugin/plugin.json', (d) => {
+  const errors = validateCopy((dir) => editJson(dir, 'claude-plugin/.claude-plugin/plugin.json', (d) => {
     delete d.privacyPolicyUrl;
   }));
   assert.ok(errors.some((e) => e.includes('privacyPolicyUrl is required')));
 });
 
 test('a version that drifts in any manifest is reported', () => {
-  for (const file of ['server.json', 'package.json', '.claude-plugin/plugin.json', 'gemini-extension.json']) {
+  for (const file of ['server.json', 'package.json', 'claude-plugin/.claude-plugin/plugin.json', 'gemini-extension.json']) {
     const errors = validateCopy((dir) => editJson(dir, file, (d) => {
       d.version = '9.9.9';
     }));
@@ -211,11 +220,11 @@ test('a version that drifts in any manifest is reported', () => {
 });
 
 test('a skill missing from the skills table is reported', () => {
-  const errors = validateCopy((dir) => edit(dir, 'skills/README.md', (t) => t.replace('](pi-planning/SKILL.md)', '](pi-planning/)')));
-  assert.ok(errors.some((e) => e.startsWith('skills/README.md') && e.includes('pi-planning')));
+  const errors = validateCopy((dir) => edit(dir, 'claude-plugin/skills/README.md', (t) => t.replace('](pi-planning/SKILL.md)', '](pi-planning/)')));
+  assert.ok(errors.some((e) => e.startsWith('claude-plugin/skills/README.md') && e.includes('pi-planning')));
 });
 
 test('argument names that look like tool names are not reported', () => {
-  const errors = validateCopy((dir) => edit(dir, 'skills/my-work/SKILL.md', (t) => `${t}\nPass \`start_date\` and \`link_id\`.\n`));
+  const errors = validateCopy((dir) => edit(dir, 'claude-plugin/skills/my-work/SKILL.md', (t) => `${t}\nPass \`start_date\` and \`link_id\`.\n`));
   assert.deepEqual(errors, []);
 });

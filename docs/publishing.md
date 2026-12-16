@@ -52,7 +52,7 @@ The TXT record must sit on the apex (`orangescrum.com`), not on a subdomain such
      -d '{"jsonrpc":"2.0","method":"ping","id":1}'
    ```
 
-2. Bump `version` in `server.json`. The registry rejects a version it has already seen. Every manifest shares one version (`server.json`, `package.json`, `plugin.json`, `.claude-plugin/plugin.json`, `.claude-plugin/marketplace.json`, `.cursor-plugin/plugin.json`, `gemini-extension.json`), and `npm run validate` fails if they differ.
+2. Bump `version` in `server.json`. The registry rejects a version it has already seen. Every manifest shares one version (`server.json`, `package.json`, `plugin.json`, `claude-plugin/.claude-plugin/plugin.json`, `.claude-plugin/marketplace.json`, `.cursor-plugin/plugin.json`, `gemini-extension.json`), and `npm run validate` fails if they differ.
 3. If the server added, renamed, or removed tools, export its tool list and run `node scripts/update-tools.mjs <export.json>` to rebuild `scripts/tools.json`, then update the counts in the README module table.
 4. Run `npm run validate` and `npm test`, then `mcp-publisher validate server.json` for the registry's own checks.
 
@@ -91,7 +91,9 @@ Each remote URL can belong to only one server name, and old versions stay in the
 
 ## Claude plugin releases and the Anthropic plugin directory
 
-The Claude plugin lives in this repository: `.claude-plugin/plugin.json`, `.claude-plugin/marketplace.json`, `.mcp.json`, `skills/`, `commands/`, and `agents/`. Users who added the marketplace get a new version when the `version` in `.claude-plugin/plugin.json` changes, so raise it with every plugin change.
+The Claude plugin lives in its own folder, `claude-plugin/`: `.claude-plugin/plugin.json`, `.mcp.json`, `skills/`, `commands/`, `agents/`, `assets/logo.svg`, a README, and a copy of the license. The marketplace stays at the root (`.claude-plugin/marketplace.json`, `source: ./claude-plugin`), so `/plugin marketplace add Orangescrum/orangescrum-mcp-server` keeps working. Users who added the marketplace get a new version when the `version` in `claude-plugin/.claude-plugin/plugin.json` changes, so raise it with every plugin change.
+
+Keep the folder to what the directory accepts from an organization that isn't Verified: Markdown, JSON, SVG or PNG images, and the license. No scripts, no `package.json`, no `allowed-tools` in commands. `npm run validate` checks this.
 
 ### Before every plugin release
 
@@ -102,6 +104,7 @@ The Claude plugin lives in this repository: `.claude-plugin/plugin.json`, `.clau
    npm test
    npm run validate
    claude plugin validate . --strict
+   claude plugin validate claude-plugin --strict
    ```
 
    `claude plugin validate` comes with Claude Code. `--strict` fails on warnings too, and its "plugin directory checks" are a subset of what the directory runs.
@@ -120,9 +123,9 @@ The Claude plugin lives in this repository: `.claude-plugin/plugin.json`, `.clau
 The directory lists plugins in Claude Code, Cowork, and Claude chat. Submitting needs a paid Claude plan; on Team and Enterprise plans an Owner submits.
 
 1. **Submit the server as a connector first (recommended).** In the portal, submit `https://mcp.orangescrum.com/mcp/partner` as an **MCP connector**. The plugin's `.mcp.json` points at the same URL, so users see one set of tools. Connector review checks that every tool has a `title` and the right `readOnlyHint` or `destructiveHint`, that read and write tools are separate, and that descriptions match behavior. Those are server-side changes in the backend repository. Reviewers ask for test access to an OAuth server: prepare a test workspace and account.
-2. **Check the listing fields.** The portal reads them from `.claude-plugin/plugin.json` and this README: `name`, `displayName`, `description`, `version`, `author`, `license`, `icon` (`assets/logo.svg`), `documentationUrl`, `supportUrl`, `privacyPolicyUrl`, and `termsOfServiceUrl`. Change them in those files, not in the portal.
+2. **Check the listing fields.** The portal reads them from `claude-plugin/.claude-plugin/plugin.json` and `claude-plugin/README.md`: `name`, `displayName`, `description`, `version`, `author`, `license`, `icon` (`assets/logo.svg`), `documentationUrl`, `supportUrl`, `privacyPolicyUrl`, and `termsOfServiceUrl`. Change them in those files, not in the portal.
 3. **Open the portal** at <https://claude.ai/directory/manage>, select **Submit new**, and choose **Plugin bundle**.
-4. **Source:** enter the repository `Orangescrum/orangescrum-mcp-server`, leave the plugin path empty (the plugin is at the root), and pick the branch or tag. Select **Validate**, fix anything it blocks, push, and select **Re-validate**. The repository must be public before the listing is published.
+4. **Source:** enter the repository `Orangescrum/orangescrum-mcp-server`, under **Plugin in a subfolder or on another branch?** set the path to `claude-plugin`, and pick the branch or tag. Select **Validate**, fix anything it blocks, push, and select **Re-validate**. The repository must be public before the listing is published.
 5. **Data handling:** the plugin reads Orangescrum data through the connector only, sends nothing to other services, stores nothing itself, and is not meant for people under 18.
 6. **Compliance:** give a contact email (for example the support address) and accept the four acknowledgements.
 7. **Review and submit:** choose how new versions reach the directory (the GitHub push webhook is the default) and whether passing versions publish automatically. Select **Submit for review**.
@@ -133,7 +136,7 @@ For the current rules, see Anthropic's [plugin submission guide](https://claude.
 
 ### Directory rules this repository already meets
 
-* `.claude-plugin/plugin.json` exists, the name is lowercase with no reserved words, and `description`, `author`, `version`, and `license` are set. A `LICENSE` file is at the root.
+* `claude-plugin/.claude-plugin/plugin.json` exists, the name is lowercase with no reserved words, and `description`, `author`, `version`, and `license` are set. A `LICENSE` file is in `claude-plugin/` and at the root.
 * The README is far over the 40-word minimum and says what the plugin runs and sends ([How the plugin behaves](../README.md#how-the-plugin-behaves)).
 * `.mcp.json` uses `type: "http"` and an `https://` URL. There are no local servers, bundles, hooks, scripts, or secrets.
 * Files are text or SVG, each well under 256 KiB.

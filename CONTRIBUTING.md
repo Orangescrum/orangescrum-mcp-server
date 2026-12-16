@@ -2,7 +2,7 @@
 
 Thanks for your interest in contributing. Pull requests, issues, and comments are all welcome.
 
-It helps to know what lives in this repo: the documentation, the portable Agent Plugins package (`plugin.json`, `mcp.json`, and `skills/`), the client-specific manifests (`.mcp.json` and the Claude, Cursor, and Gemini plugin manifests), and the MCP registry entry (`server.json`). The server itself runs as a hosted service at `mcp.orangescrum.com` and isn't part of this repo, so changes here are about those public-facing pieces.
+It helps to know what lives in this repo: the documentation, the portable Agent Plugins package (`plugin.json`, `mcp.json`, and `claude-plugin/skills/`), the Claude plugin in `claude-plugin/` (keep that folder to Markdown, JSON, images, and the license), the client-specific manifests (Cursor and Gemini), and the MCP registry entry (`server.json`). The server itself runs as a hosted service at `mcp.orangescrum.com` and isn't part of this repo, so changes here are about those public-facing pieces.
 
 ## Opening an issue
 

@@ -11,7 +11,7 @@
   "repository": "https://github.com/Orangescrum/orangescrum-mcp-server",
   "license": "Apache-2.0",
   "keywords": ["orangescrum", "mcp", "project-management", "sprints", "test-management", "skills"],
-  "logo": "assets/logo.svg",
-  "skills": "./skills/",
-  "mcpServers": "./.mcp.json"
+  "logo": "claude-plugin/assets/logo.svg",
+  "skills": "./claude-plugin/skills/",
+  "mcpServers": "./claude-plugin/.mcp.json"
 }

@@ -46,10 +46,18 @@ const REQUIRED_COMMANDS = [
 ];
 // Verbs whose tools remove or undo data. Agents never get them.
 const DESTRUCTIVE_VERB = /^(delete|archive|remove|cancel|unlink|revoke|detach|deactivate)_/;
+// The Claude plugin lives in its own folder so the plugin directory scans only
+// what the plugin ships. Files the directory accepts from any organization:
+// Markdown, JSON, SVG, and the license. No scripts, no package files.
+const PLUGIN_DIR = 'claude-plugin';
+const PLUGIN_FILE = /\.(md|json|svg)$|^LICENSE$/;
+const PLUGIN_REFUSED = /^(package(-lock)?\.json|CLAUDE\.md|AGENTS\.md|hooks\.json)$/i;
 const TEXT_EXT = /\.(md|json|ya?ml|mjs|js|svg|txt)$|^(CODEOWNERS|LICENSE|\.gitignore)$/;
 
 export function validate(root) {
   const errors = [];
+  const inPlugin = (p) => `${PLUGIN_DIR}/${p}`;
+  const pluginRoot = join(root, PLUGIN_DIR);
   const fail = (file, msg) => errors.push(`${file}: ${msg}`);
 
   const readJson = (file) => {
@@ -67,11 +75,11 @@ export function validate(root) {
   };
 
   const server = readJson('server.json');
-  const dotMcp = readJson('.mcp.json');
+  const dotMcp = readJson(inPlugin('.mcp.json'));
   const mcp = readJson('mcp.json');
   const plugin = readJson('plugin.json');
   const gemini = readJson('gemini-extension.json');
-  const claudePlugin = readJson('.claude-plugin/plugin.json');
+  const claudePlugin = readJson(inPlugin('.claude-plugin/plugin.json'));
   const marketplace = readJson('.claude-plugin/marketplace.json');
   const cursorPlugin = readJson('.cursor-plugin/plugin.json');
   const toolList = readJson('scripts/tools.json');
@@ -100,10 +108,11 @@ export function validate(root) {
   };
   if (dotMcp) {
     const s = dotMcp.mcpServers?.orangescrum;
-    if (!s) fail('.mcp.json', 'mcpServers.orangescrum is missing');
+    const f = inPlugin('.mcp.json');
+    if (!s) fail(f, 'mcpServers.orangescrum is missing');
     else {
-      if (s.type !== 'http') fail('.mcp.json', 'type must be "http" (client vocabulary)');
-      sameEndpoint('.mcp.json', s.url);
+      if (s.type !== 'http') fail(f, 'type must be "http" (client vocabulary)');
+      sameEndpoint(f, s.url);
     }
   }
   if (mcp) {
@@ -123,7 +132,7 @@ export function validate(root) {
   // Plugin names and versions stay aligned across formats.
   const named = [
     ['plugin.json', plugin?.name],
-    ['.claude-plugin/plugin.json', claudePlugin?.name],
+    [inPlugin('.claude-plugin/plugin.json'), claudePlugin?.name],
     ['.cursor-plugin/plugin.json', cursorPlugin?.name],
     ['.claude-plugin/marketplace.json', marketplace?.plugins?.[0]?.name],
   ];
@@ -135,7 +144,7 @@ export function validate(root) {
     ['plugin.json', plugin?.version],
     ['server.json', server?.version],
     ['package.json', pkg?.version],
-    ['.claude-plugin/plugin.json', claudePlugin?.version],
+    [inPlugin('.claude-plugin/plugin.json'), claudePlugin?.version],
     ['.cursor-plugin/plugin.json', cursorPlugin?.version],
     ['.claude-plugin/marketplace.json', marketplace?.plugins?.[0]?.version],
     ['.claude-plugin/marketplace.json (metadata.version)', marketplace?.metadata?.version],
@@ -150,19 +159,25 @@ export function validate(root) {
     if (!SEMVER.test(version)) fail(file, `version "${version}" is not semantic`);
     if (baseVersion && version !== baseVersion) fail(file, `version ${version} differs from plugin.json ${baseVersion}`);
   }
-  for (const [file, manifest] of [['.claude-plugin/plugin.json', claudePlugin], ['.cursor-plugin/plugin.json', cursorPlugin]]) {
+  // The Claude manifest's paths are relative to the plugin folder; Cursor's to
+  // the repository root, so Cursor reads the same skills and server entry.
+  const manifestPaths = [
+    [inPlugin('.claude-plugin/plugin.json'), claudePlugin, './'],
+    ['.cursor-plugin/plugin.json', cursorPlugin, `./${PLUGIN_DIR}/`],
+  ];
+  for (const [file, manifest, base] of manifestPaths) {
     if (!manifest) continue;
-    if (manifest.mcpServers !== './.mcp.json') fail(file, 'mcpServers must be "./.mcp.json"');
-    if (manifest.skills !== './skills/') fail(file, 'skills must be "./skills/"');
+    if (manifest.mcpServers !== `${base}.mcp.json`) fail(file, `mcpServers must be "${base}.mcp.json"`);
+    if (manifest.skills !== `${base}skills/`) fail(file, `skills must be "${base}skills/"`);
   }
   if (cursorPlugin?.logo && !existsSync(join(root, cursorPlugin.logo))) fail('.cursor-plugin/plugin.json', `logo ${cursorPlugin.logo} not found`);
 
   // Claude Code plugin manifest: the fields the plugin directory reads, and
   // component paths that start with ./ and exist.
-  const agentFiles = listFiles(join(root, 'agents'), '.md');
-  const commandFiles = listFiles(join(root, 'commands'), '.md');
+  const agentFiles = listFiles(join(pluginRoot, 'agents'), '.md');
+  const commandFiles = listFiles(join(pluginRoot, 'commands'), '.md');
   if (claudePlugin) {
-    const f = '.claude-plugin/plugin.json';
+    const f = inPlugin('.claude-plugin/plugin.json');
     for (const key of ['description', 'homepage', 'repository', 'license']) {
       if (typeof claudePlugin[key] !== 'string' || !claudePlugin[key]) fail(f, `${key} must be a non-empty string`);
     }
@@ -175,7 +190,7 @@ export function validate(root) {
     const paths = [claudePlugin.mcpServers, claudePlugin.skills, claudePlugin.commands, claudePlugin.icon, ...(claudePlugin.agents ?? [])];
     for (const p of paths.filter((x) => x !== undefined)) {
       if (typeof p !== 'string' || !p.startsWith('./')) fail(f, `path ${JSON.stringify(p)} must start with ./`);
-      else if (!existsSync(join(root, p))) fail(f, `path ${p} does not exist`);
+      else if (!existsSync(join(pluginRoot, p))) fail(f, `path ${p} does not exist`);
     }
     if (claudePlugin.commands !== './commands/') fail(f, 'commands must be "./commands/"');
     if (!Array.isArray(claudePlugin.agents)) fail(f, 'agents must list each agent file (directories are not accepted)');
@@ -188,20 +203,20 @@ export function validate(root) {
   if (marketplace) {
     const entry = marketplace.plugins?.[0];
     if (!marketplace.owner?.name) fail('.claude-plugin/marketplace.json', 'owner.name is required');
-    if (entry && entry.source !== './') fail('.claude-plugin/marketplace.json', 'plugins[0].source must be "./"');
+    if (entry && entry.source !== `./${PLUGIN_DIR}`) fail('.claude-plugin/marketplace.json', `plugins[0].source must be "./${PLUGIN_DIR}"`);
     if (entry && claudePlugin && entry.description === undefined) fail('.claude-plugin/marketplace.json', 'plugins[0].description is required');
   }
 
   // Skills: frontmatter, and only tools the server really exposes.
   const knownTools = new Set(toolList?.tools ?? []);
   if (toolList && toolList.count !== knownTools.size) fail('scripts/tools.json', `count ${toolList.count} does not match ${knownTools.size} listed tools`);
-  const skillsDir = join(root, 'skills');
+  const skillsDir = join(pluginRoot, 'skills');
   const skillDirs = existsSync(skillsDir)
     ? readdirSync(skillsDir).filter((d) => statSync(join(skillsDir, d)).isDirectory())
     : [];
-  if (skillDirs.length === 0) fail('skills/', 'no skills found');
+  if (skillDirs.length === 0) fail(inPlugin('skills/'), 'no skills found');
   for (const dir of skillDirs) {
-    const file = `skills/${dir}/SKILL.md`;
+    const file = inPlugin(`skills/${dir}/SKILL.md`);
     const path = join(root, file);
     if (!existsSync(path)) {
       fail(file, 'missing');
@@ -220,10 +235,9 @@ export function validate(root) {
     else if (description.length > 1024) fail(file, 'description is at most 1024 characters');
   }
   const argumentNames = new Set(toolList?.argumentNames ?? []);
-  const writeTools = new Set(toolList?.writes ?? []);
   const destructiveTools = new Set(toolList?.destructive ?? []);
   const componentFiles = ['skills', 'commands', 'agents']
-    .flatMap((dir) => walk(join(root, dir)))
+    .flatMap((dir) => walk(join(pluginRoot, dir)))
     .map((p) => relative(root, p))
     .filter((p) => p.endsWith('.md'));
   for (const file of componentFiles) {
@@ -254,12 +268,14 @@ export function validate(root) {
     }
   };
 
-  // Commands: frontmatter, and pre-approved tools that only read.
+  // Commands: frontmatter, and no pre-approved tools. The plugin directory
+  // accepts allowed-tools only from Verified organizations, so every command
+  // asks before each tool call.
   for (const name of REQUIRED_COMMANDS) {
-    if (!commandFiles.includes(`${name}.md`)) fail(`commands/${name}.md`, 'missing (required slash command)');
+    if (!commandFiles.includes(`${name}.md`)) fail(inPlugin(`commands/${name}.md`), 'missing (required slash command)');
   }
   for (const base of commandFiles) {
-    const file = `commands/${base}`;
+    const file = inPlugin(`commands/${base}`);
     const text = readFileSync(join(root, file), 'utf8');
     const fm = parseFrontmatter(text);
     if (!fm) {
@@ -270,18 +286,15 @@ export function validate(root) {
     if (typeof fm.description !== 'string' || !fm.description) fail(file, 'description is required');
     if (fm.name !== undefined) fail(file, 'name is not a command field; the file name is the command name');
     if (/\$ARGUMENTS/.test(text) && !fm['argument-hint']) fail(file, 'uses $ARGUMENTS, so argument-hint is required');
-    const allowed = toList(fm['allowed-tools']);
-    for (const entry of allowed) {
-      const tool = checkToolEntry(file, entry);
-      if (tool && writeTools.has(tool)) fail(file, `allowed-tools pre-approves the write tool ${tool}; writes must ask the user first`);
+    if (fm['allowed-tools'] !== undefined || fm.allowedTools !== undefined) {
+      fail(file, 'allowed-tools is refused by the plugin directory for unverified organizations; remove it');
     }
-    checkAllPrefixes(file, allowed);
   }
 
   // Agents: frontmatter Claude Code accepts for plugin agents, and tool lists
   // with no destructive tools.
   for (const base of agentFiles) {
-    const file = `agents/${base}`;
+    const file = inPlugin(`agents/${base}`);
     const fm = parseFrontmatter(readFileSync(join(root, file), 'utf8'));
     if (!fm) {
       fail(file, 'frontmatter is missing');
@@ -306,13 +319,22 @@ export function validate(root) {
   // The docs list every skill and command.
   const skillsReadme = existsSync(join(skillsDir, 'README.md')) ? readFileSync(join(skillsDir, 'README.md'), 'utf8') : '';
   for (const dir of skillDirs) {
-    if (!skillsReadme.includes(`](${dir}/SKILL.md)`)) fail('skills/README.md', `skill ${dir} is not in the table`);
+    if (!skillsReadme.includes(`](${dir}/SKILL.md)`)) fail(inPlugin('skills/README.md'), `skill ${dir} is not in the table`);
   }
   const readme = existsSync(join(root, 'README.md')) ? readFileSync(join(root, 'README.md'), 'utf8') : '';
   for (const base of commandFiles) {
     const command = `/orangescrum:${base.replace(/\.md$/, '')}`;
     if (!readme.includes(command)) fail('README.md', `command ${command} is not documented`);
   }
+
+  // The plugin folder holds only files the plugin directory accepts.
+  for (const path of walk(pluginRoot)) {
+    const file = relative(root, path);
+    const base = file.split('/').pop();
+    if (!PLUGIN_FILE.test(base) || PLUGIN_REFUSED.test(base)) fail(file, 'not allowed in the plugin folder (Markdown, JSON, SVG, and LICENSE only)');
+    else if (readFileSync(path, 'utf8').startsWith('#!')) fail(file, 'starts with #!, which the plugin directory refuses');
+  }
+  if (!existsSync(join(pluginRoot, 'README.md'))) fail(inPlugin('README.md'), 'missing');
 
   // Content rules and relative links across every text file.
   for (const path of walk(root)) {

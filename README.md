@@ -245,17 +245,19 @@ This repository publishes the same MCP server and skills in several package form
 
 | Format | Manifest and configuration | Shared components |
 | --- | --- | --- |
-| [Agent Plugins v1](https://agent-plugins.org/) | [`plugin.json`](plugin.json) and [`mcp.json`](mcp.json) | [`skills/`](skills/) |
-| Claude plugin (Claude Code, Cowork, Claude Desktop) | [`.claude-plugin/plugin.json`](.claude-plugin/plugin.json) and [`.claude-plugin/marketplace.json`](.claude-plugin/marketplace.json) | [`.mcp.json`](.mcp.json), [`skills/`](skills/), [`commands/`](commands/), and [`agents/`](agents/) |
-| Cursor plugin | [`.cursor-plugin/plugin.json`](.cursor-plugin/plugin.json) | [`.mcp.json`](.mcp.json) and [`skills/`](skills/) |
+| [Agent Plugins v1](https://agent-plugins.org/) | [`plugin.json`](plugin.json) and [`mcp.json`](mcp.json) | [`claude-plugin/skills/`](claude-plugin/skills/) |
+| Claude plugin (Claude Code, Cowork, Claude Desktop) | [`claude-plugin/.claude-plugin/plugin.json`](claude-plugin/.claude-plugin/plugin.json) and [`.claude-plugin/marketplace.json`](.claude-plugin/marketplace.json) | Everything in [`claude-plugin/`](claude-plugin/): [`.mcp.json`](claude-plugin/.mcp.json), [`skills/`](claude-plugin/skills/), [`commands/`](claude-plugin/commands/), and [`agents/`](claude-plugin/agents/) |
+| Cursor plugin | [`.cursor-plugin/plugin.json`](.cursor-plugin/plugin.json) | [`claude-plugin/.mcp.json`](claude-plugin/.mcp.json) and [`claude-plugin/skills/`](claude-plugin/skills/) |
 | Gemini extension | [`gemini-extension.json`](gemini-extension.json) | MCP server configuration embedded in the manifest |
 | MCP Registry | [`server.json`](server.json) | Remote server metadata |
 
 Cursor uses the MCP server and skills; slash commands and subagents are Claude only for now.
 
-The skills in [`skills/`](skills/) are what every packaged plugin installs. See [`skills/README.md`](skills/README.md) for what each one does.
+The skills in [`claude-plugin/skills/`](claude-plugin/skills/) are what every packaged plugin installs. See [`claude-plugin/skills/README.md`](claude-plugin/skills/README.md) for what each one does.
 
-Both `mcp.json` and `.mcp.json` are intentional. Agent Plugins requires the root `mcp.json` filename and its portable transport vocabulary (`streamable-http`); existing clients continue to use `.mcp.json` and their native vocabulary (`http`). Keep their endpoint settings aligned when changing either file. `npm run validate` fails if they drift.
+The Claude plugin has its own folder, [`claude-plugin/`](claude-plugin/), because Anthropic's plugin directory scans the whole folder it is given and accepts only Markdown, JSON, images, and a license from it. The repository's scripts, `package.json`, and CI stay outside it.
+
+Both `mcp.json` and `claude-plugin/.mcp.json` are intentional. Agent Plugins requires the root `mcp.json` filename and its portable transport vocabulary (`streamable-http`); existing clients continue to use `.mcp.json` and their native vocabulary (`http`). Keep their endpoint settings aligned when changing either file. `npm run validate` fails if they drift.
 
 To install the Claude plugin with its skills, commands, and agents, see [Claude plugin](#claude-plugin).
 
@@ -298,7 +300,7 @@ The plugin adds the server `https://mcp.orangescrum.com/mcp/partner`, which uses
 | `/orangescrum:release-check <release>` | Go or no-go verdict with every blocker | No |
 | `/orangescrum:status-report <project> [period]` | Project status report from live data | Only if you ask to post it |
 
-Read-only commands pre-approve the read tools they use, so they run without permission prompts. No command pre-approves a write tool.
+Commands don't pre-approve any tools, so Claude asks before each Orangescrum call unless you've already allowed that tool. Write tools always ask first.
 
 ### Skills
 
@@ -325,7 +327,7 @@ Claude picks a skill when your request matches it, or you can call one by name, 
 | `pi-planning` | Run PI planning: WSJF, program board, objectives, ROAM risks, confidence vote |
 | `work-item-checklists` | Show and update checklists on work items |
 
-See [skills/README.md](skills/README.md) for the scopes each skill needs.
+See [claude-plugin/skills/README.md](claude-plugin/skills/README.md) for the scopes each skill needs.
 
 ### Agents
 
@@ -552,7 +554,7 @@ Use the `add_project_context` tool to store facts the assistant should always kn
 
 ### Use skills
 
-If you're using a desktop client like Claude, you can create or reuse skills for repeated tasks. [See the default Orangescrum MCP skills](skills/). The [Claude plugin](#claude-plugin) installs them for you.
+If you're using a desktop client like Claude, you can create or reuse skills for repeated tasks. [See the default Orangescrum MCP skills](claude-plugin/skills/). The [Claude plugin](#claude-plugin) installs them for you.
 
 ### Use the built-in prompts
 

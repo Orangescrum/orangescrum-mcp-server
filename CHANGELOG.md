@@ -2,6 +2,13 @@
 
 All notable changes to the packaged plugins and manifests in this repository. The MCP server itself is versioned and deployed separately.
 
+## Unreleased
+
+### Changed
+
+* The Claude plugin moved to its own folder, `claude-plugin/` (manifest, `.mcp.json`, skills, commands, agents, logo, README, and license), so Anthropic's plugin directory can be pointed at a folder that holds only what it accepts. The marketplace stays at the root and now uses `source: ./claude-plugin`; the Cursor manifest points to the same skills and server entry.
+* Commands no longer pre-approve tools (`allowed-tools`), which the plugin directory accepts only from Verified organizations. Claude now asks before each Orangescrum call a command makes, unless you have already allowed that tool.
+
 ## 1.1.0 (2026-12-06)
 
 ### Added
