@@ -23,4 +23,6 @@ jobs:
       - name: Install Claude Code
         run: npm install -g @anthropic-ai/claude-code@2.1.336
       - name: Validate the Claude plugin
-        run: claude plugin validate . --strict
+        run: |
+          claude plugin validate . --strict
+          claude plugin validate claude-plugin --strict

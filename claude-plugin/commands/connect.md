@@ -1,6 +1,5 @@
 ---
 description: Connect Claude to Orangescrum, pick the right workspace, and check the connection
-allowed-tools: mcp__plugin_orangescrum_orangescrum__get_current_user, mcp__plugin_orangescrum_orangescrum__list_projects, mcp__orangescrum__get_current_user, mcp__orangescrum__list_projects, mcp__claude_ai_Orangescrum__get_current_user, mcp__claude_ai_Orangescrum__list_projects
 ---
 
 Help the user connect to Orangescrum and confirm it works.

@@ -21,7 +21,7 @@
         "name": "Orangescrum",
         "email": "support@orangescrum.com"
       },
-      "source": "./",
+      "source": "./claude-plugin",
       "category": "productivity",
       "tags": ["project-management", "agile", "sprints", "test-management", "release-management"],
       "homepage": "https://helpdesk.orangescrum.com/guide/mcp/introduction",
