@@ -20,7 +20,7 @@
 <sprint name>, <start> to <end>: <done> of <total> tasks done.
 
 ## Time logged
-<hours> hours this period. Top contributors: <name> (<hours>), <name> (<hours>).
+<hours> hours this period, <hours> of them on <task or task type>.
 
 ## Next week
 - <planned item>

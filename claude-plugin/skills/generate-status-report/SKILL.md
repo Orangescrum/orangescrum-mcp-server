@@ -42,7 +42,7 @@ Call `list_sprints` with the `project_id` (default `status` is active). If there
 
 ### Step 4: Add time logged (optional)
 
-Call `list_timelogs` with `project_id`, `from`, and `to` set to the period. Total the hours and note the top contributors.
+Call `list_timelogs` with `project_id`, `from`, and `to` set to the period. Total the hours for the team, and by task or task type if that helps. Don't list hours per person or name top contributors.
 
 ### Step 5: Write the report
 

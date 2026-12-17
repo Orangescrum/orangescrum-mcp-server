@@ -19,7 +19,7 @@ lives at `skills/<name>/SKILL.md` per the [Agent Skills](https://agent-plugins.o
 | [`release-readiness-check`](release-readiness-check/SKILL.md) | Decides whether a release can go out and lists every blocker | `mcp:releases.read` |
 | [`release-notes`](release-notes/SKILL.md) | Drafts release notes from the release's items and saves them | `mcp:releases.read`, `mcp:releases.write` |
 | [`risk-register-review`](risk-register-review/SKILL.md) | Reviews open, critical, and overdue risks and updates the register | `mcp:risks.read`, `mcp:risks.write` |
-| [`resource-utilization`](resource-utilization/SKILL.md) | Answers capacity, utilization, allocation, and skills questions | `mcp:resources.read`, `mcp:users.read` |
+| [`resource-utilization`](resource-utilization/SKILL.md) | Answers team capacity, utilization, allocation, and skills questions, without ranking people | `mcp:resources.read`, `mcp:users.read` |
 | [`attendance-and-leave`](attendance-and-leave/SKILL.md) | Clocks in and out, applies for leave, and approves leave requests | `mcp:attendance.read`, `mcp:attendance.write`, `mcp:leaves.read`, `mcp:leaves.write` |
 | [`knowledge-base-page`](knowledge-base-page/SKILL.md) | Finds, drafts, reviews, and publishes wiki pages | `mcp:wiki.read`, `mcp:wiki.write`, `mcp:documents.read` |
 | [`pi-planning`](pi-planning/SKILL.md) | Runs PI planning: WSJF, program board, objectives, ROAM risks, confidence vote | `mcp:safe.read`, `mcp:safe.write` |
