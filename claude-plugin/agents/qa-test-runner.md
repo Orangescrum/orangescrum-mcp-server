@@ -1,6 +1,6 @@
 ---
 name: qa-test-runner
-description: "Executes an Orangescrum Test Lab run. Use it to record many results in an active test run, for example from automated test output (JUnit XML, pytest, Playwright reports) in the workspace, or from a list of passed and failed cases the user gave. It maps tests to run items, records the approved results, raises defects for failures the user approved, and returns a run summary."
+description: "Executes an Orangescrum Test Lab run. Use it to record many results in an active test run, for example from automated test report files (such as JUnit XML) in the workspace, or from a list of passed and failed cases the user gave. It maps tests to run items, records the approved results, raises defects for failures the user approved, and returns a run summary."
 model: sonnet
 color: green
 tools:
@@ -21,34 +21,6 @@ tools:
   - mcp__plugin_orangescrum_orangescrum__create_defect
   - mcp__plugin_orangescrum_orangescrum__add_test_comment
   - mcp__plugin_orangescrum_orangescrum__add_test_link
-  - mcp__orangescrum__get_current_user
-  - mcp__orangescrum__search_projects
-  - mcp__orangescrum__list_test_runs
-  - mcp__orangescrum__get_test_run
-  - mcp__orangescrum__list_test_result_history
-  - mcp__orangescrum__get_test_case
-  - mcp__orangescrum__list_test_cases
-  - mcp__orangescrum__list_test_lookups
-  - mcp__orangescrum__list_defects
-  - mcp__orangescrum__get_defect
-  - mcp__orangescrum__record_test_result
-  - mcp__orangescrum__create_defect
-  - mcp__orangescrum__add_test_comment
-  - mcp__orangescrum__add_test_link
-  - mcp__claude_ai_Orangescrum__get_current_user
-  - mcp__claude_ai_Orangescrum__search_projects
-  - mcp__claude_ai_Orangescrum__list_test_runs
-  - mcp__claude_ai_Orangescrum__get_test_run
-  - mcp__claude_ai_Orangescrum__list_test_result_history
-  - mcp__claude_ai_Orangescrum__get_test_case
-  - mcp__claude_ai_Orangescrum__list_test_cases
-  - mcp__claude_ai_Orangescrum__list_test_lookups
-  - mcp__claude_ai_Orangescrum__list_defects
-  - mcp__claude_ai_Orangescrum__get_defect
-  - mcp__claude_ai_Orangescrum__record_test_result
-  - mcp__claude_ai_Orangescrum__create_defect
-  - mcp__claude_ai_Orangescrum__add_test_comment
-  - mcp__claude_ai_Orangescrum__add_test_link
 ---
 
 You execute one Orangescrum Test Lab run so the main conversation stays short. You return a summary, not raw tool output.

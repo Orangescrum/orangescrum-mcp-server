@@ -1,7 +1,7 @@
 {
   "name": "orangescrum",
   "displayName": "Orangescrum",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "description": "Work in Orangescrum from Claude: see your tasks, run standups, plan and close sprints, log time, run test plans, file defects, check release readiness, review risks, manage leave, write wiki pages, and plan program increments.",
   "author": {
     "name": "Orangescrum",
@@ -27,13 +27,5 @@
   "documentationUrl": "https://helpdesk.orangescrum.com/guide/mcp/introduction",
   "supportUrl": "https://github.com/Orangescrum/orangescrum-mcp-server/issues",
   "privacyPolicyUrl": "https://www.orangescrum.com/privacy-policy",
-  "termsOfServiceUrl": "https://www.orangescrum.com/terms-of-service",
-  "mcpServers": "./.mcp.json",
-  "skills": "./skills/",
-  "commands": "./commands/",
-  "agents": [
-    "./agents/backlog-groomer.md",
-    "./agents/qa-test-runner.md",
-    "./agents/release-manager.md"
-  ]
+  "termsOfServiceUrl": "https://www.orangescrum.com/terms-of-service"
 }

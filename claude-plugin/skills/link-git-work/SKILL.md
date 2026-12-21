@@ -1,29 +1,26 @@
 ---
 name: link-git-work
-description: "Connect the current git work in Claude Code to an Orangescrum task: read the branch name and recent commits, find the matching task, post a progress comment with the branch and commit summary, and log the time spent. Use when the user says 'link this branch to the task', 'update the task with my commits', 'post my progress to Orangescrum', 'log time for this branch', or finishes a piece of work and wants the task updated."
+description: "Connect the current branch in Claude Code to an Orangescrum task: read the branch name and recent commits, find the matching task, post a progress comment with the branch and commit summary, and log the time spent. Use when the user says 'link this branch to the task', 'update the task with my commits', 'post my progress to Orangescrum', 'log time for this branch', or finishes a piece of work and wants the task updated."
 ---
 
-# Link Git Work to an Orangescrum Task
+# Link Branch Work to an Orangescrum Task
 
 ## Overview
 
-Keep the task in Orangescrum in step with the code, without a hook that fires on every tool call. The user runs this when they want it, usually at the end of a piece of work. It needs a git repository and the Bash tool, so it works in Claude Code, not in chat apps.
+Keep the task in Orangescrum in step with the code. The user runs this when they want it, usually at the end of a piece of work. It needs a local code repository that Claude can read, so it works in Claude Code, not in chat apps.
 
 ---
 
 ## Workflow
 
-### Step 1: Read the git state
+### Step 1: Read the repository state
 
-Run these read-only commands:
+Read three things from the local repository, without changing anything in it:
+- the name of the current branch
+- the subjects of up to 20 recent commits on this branch that are not on its upstream branch, leaving out merge commits (if there is no upstream, the last 10 commits)
+- the address of the main remote, if there is one
 
-```bash
-git rev-parse --abbrev-ref HEAD
-git log --oneline -n 20 --no-merges @{upstream}..HEAD 2>/dev/null || git log --oneline -n 10 --no-merges
-git remote get-url origin
-```
-
-Do not run any command that changes the repository.
+If you cannot read the repository, ask the user for the branch name and the commit subjects instead.
 
 ### Step 2: Find the task
 
@@ -40,17 +37,17 @@ Show the matches and ask the user which task it is: "Branch `feature/123-login-p
 ### Step 3: Draft the comment
 
 ```md
-Progress from git
+Progress from the branch
 
 Branch: `feature/123-login-timeout`
-Repository: <remote URL without credentials>
+Repository: <remote address without sign-in details>
 
 Commits:
 - a1b2c3d Fix session refresh on idle
 - d4e5f6a Add test for the 30s timeout
 ```
 
-Strip any token or password from the remote URL. Keep commit subjects only; never paste diffs, secrets, or file contents.
+Remove any user name or password from the remote address. Keep commit subjects only; never paste diffs, private data, or file contents.
 
 ### Step 4: Draft the timelog (optional)
 

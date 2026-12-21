@@ -104,7 +104,6 @@ const edit = (dir, file, fn) => {
   writeFileSync(path, fn(readFileSync(path, 'utf8')));
 };
 const PLUGIN = 'mcp__plugin_orangescrum_orangescrum__';
-const PREFIXES = [PLUGIN, 'mcp__orangescrum__', 'mcp__claude_ai_Orangescrum__'];
 
 test('the repository has commands and agents', () => {
   const result = validate(ROOT);
@@ -128,9 +127,9 @@ test('a command without a description is reported', () => {
   assert.ok(errors.some((e) => e.startsWith('claude-plugin/commands/standup.md') && e.includes('description is required')));
 });
 
-test('a command that uses $ARGUMENTS without argument-hint is reported', () => {
-  const errors = validateCopy((dir) => edit(dir, 'claude-plugin/commands/my-tasks.md', (t) => t.replace(/^argument-hint: .*\n/m, '')));
-  assert.ok(errors.some((e) => e.startsWith('claude-plugin/commands/my-tasks.md') && e.includes('argument-hint')));
+test('a command that uses $ARGUMENTS is reported', () => {
+  const errors = validateCopy((dir) => edit(dir, 'claude-plugin/commands/my-tasks.md', (t) => `${t}\nProject: $ARGUMENTS\n`));
+  assert.ok(errors.some((e) => e.startsWith('claude-plugin/commands/my-tasks.md:') && e.includes('$A')));
 });
 
 test('a command with allowed-tools is reported', () => {
@@ -176,7 +175,7 @@ test('an agent whose name does not match its file is reported', () => {
 test('an agent with a destructive tool is reported', () => {
   const errors = validateCopy((dir) => edit(dir, 'claude-plugin/agents/backlog-groomer.md', (t) => t.replace(
     /^tools:\n/m,
-    `tools:\n${PREFIXES.map((p) => `  - ${p}delete_defect\n`).join('')}`,
+    `tools:\n  - ${PLUGIN}delete_defect\n`,
   )));
   assert.ok(errors.some((e) => e.startsWith('claude-plugin/agents/backlog-groomer.md') && e.includes('destructive tool delete_defect')));
 });
@@ -191,16 +190,60 @@ test('an agent with a field plugins ignore is reported', () => {
   assert.ok(errors.some((e) => e.startsWith('claude-plugin/agents/qa-test-runner.md') && e.includes('permissionMode is ignored')));
 });
 
-test('an agent file that the manifest does not list is reported', () => {
-  const errors = validateCopy((dir) => writeFileSync(join(dir, 'claude-plugin/agents/extra.md'), '---\nname: extra\ndescription: Extra\ntools: Read\n---\nBody\n'));
-  assert.ok(errors.some((e) => e.startsWith('claude-plugin/.claude-plugin/plugin.json') && e.includes('./agents/extra.md')));
+test('an agent tool without the plugin scope is reported', () => {
+  const errors = validateCopy((dir) => edit(dir, 'claude-plugin/agents/backlog-groomer.md', (t) => t.replace(/^tools:\n/m, 'tools:\n  - mcp__orangescrum__get_task\n')));
+  assert.ok(errors.some((e) => e.includes('mcp__orangescrum__get_task') && e.includes('neither a built-in tool')));
 });
 
-test('a manifest path without ./ is reported', () => {
+for (const key of ['mcpServers', 'skills', 'commands', 'agents', 'hooks']) {
+  test(`a Claude manifest that sets ${key} is reported`, () => {
+    const errors = validateCopy((dir) => editJson(dir, 'claude-plugin/.claude-plugin/plugin.json', (d) => {
+      d[key] = './x/';
+    }));
+    assert.ok(errors.some((e) => e.startsWith('claude-plugin/.claude-plugin/plugin.json') && e.includes(`${key} must not be set`)));
+  });
+}
+
+test('a Claude plugin without its .mcp.json is reported', () => {
+  const errors = validateCopy((dir) => rmSync(join(dir, 'claude-plugin/.mcp.json')));
+  assert.ok(errors.some((e) => e.startsWith('claude-plugin/.mcp.json') && e.includes('missing')));
+});
+
+test('a web address outside the manifest link fields is reported', () => {
   const errors = validateCopy((dir) => editJson(dir, 'claude-plugin/.claude-plugin/plugin.json', (d) => {
-    d.mcpServers = '.mcp.json';
+    d.description += ' See https://example.com.';
   }));
-  assert.ok(errors.some((e) => e.startsWith('claude-plugin/.claude-plugin/plugin.json') && e.includes('must start with ./')));
+  assert.ok(errors.some((e) => e.includes('description holds a web address')));
+});
+
+const BANNED_SAMPLES = [
+  ['install step', '## Install'],
+  ['package manager', 'Run npm run validate.'],
+  ['variable', 'Use $TOKEN here.'],
+  ['variable', 'Use ${user_config.name} here.'],
+  ['settings file', 'Add it to settings.json.'],
+  ['settings file', 'Edit .mcp.json first.'],
+  ['agent file', 'See CLAUDE.md.'],
+  ['hook name', 'A SessionStart hook runs.'],
+  ['option', 'Start with --allowedTools set.'],
+  ['shell command', 'Run git log to see commits.'],
+  ['shell block', '```bash'],
+  ['character code', 'It&#39;s done.'],
+  ['address-like code', 'Read window.top first.'],
+  ['web address', 'See https://example.com/docs.'],
+  ['link', 'See [the docs](docs page.md).'],
+  ['built-in command', 'Then run /plugin marketplace add x.'],
+];
+for (const [what, line] of BANNED_SAMPLES) {
+  test(`a ${what} in a plugin file is reported: ${line}`, () => {
+    const errors = validateCopy((dir) => edit(dir, 'claude-plugin/skills/my-work/SKILL.md', (t) => `${t}\n${line}\n`));
+    assert.ok(errors.some((e) => e.startsWith('claude-plugin/skills/my-work/SKILL.md') && (e.includes('plugin directory') || e.includes('web address'))), errors.join('\n'));
+  });
+}
+
+test('flagged words outside the plugin folder are not reported', () => {
+  const errors = validateCopy((dir) => edit(dir, 'README.md', (t) => `${t}\nInstall with npm, then edit settings.json.\n`));
+  assert.deepEqual(errors, []);
 });
 
 test('a Claude manifest without a privacy policy is reported', () => {
@@ -211,12 +254,26 @@ test('a Claude manifest without a privacy policy is reported', () => {
 });
 
 test('a version that drifts in any manifest is reported', () => {
-  for (const file of ['server.json', 'package.json', 'claude-plugin/.claude-plugin/plugin.json', 'gemini-extension.json']) {
+  for (const file of ['package.json', 'claude-plugin/.claude-plugin/plugin.json', 'gemini-extension.json']) {
     const errors = validateCopy((dir) => editJson(dir, file, (d) => {
       d.version = '9.9.9';
     }));
     assert.ok(errors.some((e) => e.startsWith(file) && e.includes('differs')), file);
   }
+});
+
+test('a registry version ahead of the plugins is reported', () => {
+  const errors = validateCopy((dir) => editJson(dir, 'server.json', (d) => {
+    d.version = '9.9.9';
+  }));
+  assert.ok(errors.some((e) => e.startsWith('server.json') && e.includes('ahead of')));
+});
+
+test('a registry version behind the plugins is accepted', () => {
+  const errors = validateCopy((dir) => editJson(dir, 'server.json', (d) => {
+    d.version = '1.0.0';
+  }));
+  assert.deepEqual(errors, []);
 });
 
 test('a skill missing from the skills table is reported', () => {
