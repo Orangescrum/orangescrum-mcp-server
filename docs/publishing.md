@@ -52,7 +52,7 @@ The TXT record must sit on the apex (`orangescrum.com`), not on a subdomain such
      -d '{"jsonrpc":"2.0","method":"ping","id":1}'
    ```
 
-2. Bump `version` in `server.json`. The registry rejects a version it has already seen. Every manifest shares one version (`server.json`, `package.json`, `plugin.json`, `claude-plugin/.claude-plugin/plugin.json`, `.claude-plugin/marketplace.json`, `.cursor-plugin/plugin.json`, `gemini-extension.json`), and `npm run validate` fails if they differ.
+2. Bump `version` in `server.json`. The registry rejects a version it has already seen. The plugin manifests share one version (`package.json`, `plugin.json`, `claude-plugin/.claude-plugin/plugin.json`, `.claude-plugin/marketplace.json`, `.cursor-plugin/plugin.json`, `gemini-extension.json`), and `npm run validate` fails if they differ. `server.json` matches them on a server release; a plugin-only release (such as 1.1.1) may move the plugins ahead of it, but `server.json` is never ahead.
 3. If the server added, renamed, or removed tools, export its tool list and run `node scripts/update-tools.mjs <export.json>` to rebuild `scripts/tools.json`, then update the counts in the README module table.
 4. Run `npm run validate` and `npm test`, then `mcp-publisher validate server.json` for the registry's own checks.
 
@@ -94,6 +94,16 @@ Each remote URL can belong to only one server name, and old versions stay in the
 The Claude plugin lives in its own folder, `claude-plugin/`: `.claude-plugin/plugin.json`, `.mcp.json`, `skills/`, `commands/`, `agents/`, `assets/logo.svg`, a README, and a copy of the license. The marketplace stays at the root (`.claude-plugin/marketplace.json`, `source: ./claude-plugin`), so `/plugin marketplace add Orangescrum/orangescrum-mcp-server` keeps working. Users who added the marketplace get a new version when the `version` in `claude-plugin/.claude-plugin/plugin.json` changes, so raise it with every plugin change.
 
 Keep the folder to what the directory accepts from an organization that isn't Verified: Markdown, JSON, SVG or PNG images, and the license. No scripts, no `package.json`, no `allowed-tools` in commands. `npm run validate` checks this.
+
+The directory's automatic policy check also matches words in every file the plugin ships, including its README and `plugin.json`, and refuses the plugin when it finds one. Keep these out of `claude-plugin/` (`npm run validate` fails on them; the list is `PLUGIN_BANNED` in `scripts/validate.mjs`):
+
+* install steps, shell or download commands, and package manager names (npm, brew, pip, and so on)
+* variables such as `$ARGUMENTS`, `$TOKEN`, or `${...}`; commands get their arguments appended by Claude Code instead
+* settings, credential, and agent file names (`.mcp.json`, `settings.json`, `CLAUDE.md`), hook names, and Claude Code options (`--allowedTools`)
+* HTML character codes, address-like code (`window.top`), links whose target is not a single plain address or path, and web addresses outside the manifest's link fields and the `.mcp.json` server entry
+* component keys in `plugin.json` (`mcpServers`, `skills`, `commands`, `agents`, `hooks`); Claude Code loads `.mcp.json`, `skills/`, `commands/`, and `agents/` from the plugin folder by default
+
+Agents name Orangescrum tools by their plugin-scoped name only, `mcp__plugin_orangescrum_orangescrum__<tool>`. Install steps belong in the top-level README, which the directory doesn't scan as part of the plugin.
 
 ### Before every plugin release
 

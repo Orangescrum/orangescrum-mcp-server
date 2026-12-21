@@ -26,13 +26,11 @@ const TOOL_REF = new RegExp(`\\b((?:${TOOL_VERBS.join('|')})_[a-z0-9_]+)\\b`, 'g
 // the older hostname, which stays documented while existing clients move.
 const MCP_URL = /https:\/\/[a-z0-9.-]*orangescrum\.com\/mcp\/[a-z-]+/g;
 const LEGACY_ENDPOINTS = new Set(['https://v4-api.orangescrum.com/mcp/partner']);
-// The names an Orangescrum tool can have in Claude Code, depending on how the
-// server was added: by this plugin (mcp__plugin_<plugin>_<server>__<tool>), by
-// hand with `claude mcp add ... orangescrum` as the client guide says, or as a
-// claude.ai connector named Orangescrum. When a hand-added server has the same
-// URL, Claude Code suppresses the plugin's copy, so agents and commands list
-// every tool under all three prefixes.
-const MCP_TOOL_PREFIXES = ['mcp__plugin_orangescrum_orangescrum__', 'mcp__orangescrum__', 'mcp__claude_ai_Orangescrum__'];
+// Plugin agents name Orangescrum tools by their plugin-scoped name,
+// mcp__plugin_<plugin>_<server>__<tool>. The plugin directory flags any other
+// prefix (a hand-added server or a claude.ai connector) as Claude Code only
+// and missing the plugin scope.
+const MCP_TOOL_PREFIXES = ['mcp__plugin_orangescrum_orangescrum__'];
 // Built-in Claude Code tools an agent may be given. Anything else must be an
 // Orangescrum MCP tool.
 const BUILTIN_TOOLS = new Set(['Read', 'Glob', 'Grep', 'Bash', 'Edit', 'Write', 'WebFetch', 'WebSearch', 'TodoWrite']);
@@ -53,6 +51,33 @@ const PLUGIN_DIR = 'claude-plugin';
 const PLUGIN_FILE = /\.(md|json|svg)$|^LICENSE$/;
 const PLUGIN_REFUSED = /^(package(-lock)?\.json|CLAUDE\.md|AGENTS\.md|hooks\.json)$/i;
 const TEXT_EXT = /\.(md|json|ya?ml|mjs|js|svg|txt)$|^(CODEOWNERS|LICENSE|\.gitignore)$/;
+// The plugin directory's automatic policy check matches words in every file
+// the plugin ships, so the plugin folder must not contain install steps, shell
+// or download commands, package manager names, variables, settings or
+// credential file names, hook names, Claude Code options, character codes, or
+// address-like code. Install steps live in the top-level README only.
+export const PLUGIN_BANNED = [
+  [/\b(npm|npx|pnpm|yarn|brew|pip3?|pipx|uv|apt(-get)?|choco|winget|cargo|gem|docker|sudo|curl|wget)\b/i, 'package manager or download command'],
+  [/\binstall(s|ed|ing|ation)?\b|\buninstall\b/i, 'install step'],
+  [/(^|\s)\/(plugin|mcp|hooks|permissions|config)\b/, 'Claude Code built-in command'],
+  [/\bclaude\s+(mcp|plugin|--?\w)/i, 'Claude Code command line'],
+  [/\$[A-Za-z_{(]/, 'variable such as $NAME or ${...}'],
+  [/\buser_config\b/, 'user_config reference'],
+  [/(^|[^\w/])\.mcp\.json\b|\bsettings(\.local)?\.json\b|\bhooks\.json\b|\bCLAUDE\.md\b|\bAGENTS\.md\b|\.env\b|\bcredentials?\.json\b/i, 'settings, credential, or agent file name'],
+  [/\b(SessionStart|SessionEnd|PreToolUse|PostToolUse|PostToolUseFailure|UserPromptSubmit|SubagentStart|SubagentStop|PreCompact|PostCompact|PermissionRequest)\b|\bhooks?\b/i, 'hook name'],
+  [/(^|\s)--[a-z][a-z-]+/i, 'command line option'],
+  [/\b(git|bash|sh|zsh|powershell)\s+[a-z-]+/i, 'shell command'],
+  [/```(ba|z)?sh\b|```(shell|console|powershell)\b/i, 'shell code block'],
+  [/&(#\d+|#x[0-9a-f]+|[a-z]+);/i, 'HTML character code'],
+  [/\b(window|document|globalThis|location)\.[a-z]/i, 'address-like code'],
+  [/\b(token|secret|api[ _-]?key|password file|credentials)\b/i, 'credential word'],
+  [/\]\([^)]*\s[^)]*\)|\]\[[^\]]*\]|<https?:\/\//, 'link that is not a plain [text](target)'],
+];
+// Web addresses are allowed in the plugin folder only where Claude Code or the
+// directory needs them: the manifest's link fields, the MCP server entry, and
+// the SVG namespace.
+const PLUGIN_URL_FIELDS = new Set(['homepage', 'repository', 'documentationUrl', 'supportUrl', 'privacyPolicyUrl', 'termsOfServiceUrl', 'url']);
+const PLUGIN_MANIFEST_KEYS_REFUSED = ['mcpServers', 'skills', 'commands', 'agents', 'hooks', 'outputStyles', 'lspServers', 'userConfig', 'settings', 'channels'];
 
 export function validate(root) {
   const errors = [];
@@ -142,7 +167,6 @@ export function validate(root) {
   const pkg = readJson('package.json');
   const versioned = [
     ['plugin.json', plugin?.version],
-    ['server.json', server?.version],
     ['package.json', pkg?.version],
     [inPlugin('.claude-plugin/plugin.json'), claudePlugin?.version],
     ['.cursor-plugin/plugin.json', cursorPlugin?.version],
@@ -151,6 +175,11 @@ export function validate(root) {
     ['gemini-extension.json', gemini?.version],
   ];
   const baseVersion = plugin?.version;
+  // The registry entry follows the server, which ships separately, so a
+  // plugin-only release may be ahead of it but never behind.
+  if (server?.version && baseVersion && compareSemver(server.version, baseVersion) > 0) {
+    fail('server.json', `version ${server.version} is ahead of plugin.json ${baseVersion}`);
+  }
   for (const [file, version] of versioned) {
     if (version === undefined) {
       fail(file, 'version is missing');
@@ -161,14 +190,13 @@ export function validate(root) {
   }
   // The Claude manifest's paths are relative to the plugin folder; Cursor's to
   // the repository root, so Cursor reads the same skills and server entry.
-  const manifestPaths = [
-    [inPlugin('.claude-plugin/plugin.json'), claudePlugin, './'],
-    ['.cursor-plugin/plugin.json', cursorPlugin, `./${PLUGIN_DIR}/`],
-  ];
-  for (const [file, manifest, base] of manifestPaths) {
-    if (!manifest) continue;
-    if (manifest.mcpServers !== `${base}.mcp.json`) fail(file, `mcpServers must be "${base}.mcp.json"`);
-    if (manifest.skills !== `${base}skills/`) fail(file, `skills must be "${base}skills/"`);
+  // The Claude manifest names no component paths at all: Claude Code loads
+  // skills/, commands/, agents/, and .mcp.json from the plugin root by default,
+  // and the plugin directory flags those keys as settings or agents text.
+  if (cursorPlugin) {
+    const base = `./${PLUGIN_DIR}/`;
+    if (cursorPlugin.mcpServers !== `${base}.mcp.json`) fail('.cursor-plugin/plugin.json', `mcpServers must be "${base}.mcp.json"`);
+    if (cursorPlugin.skills !== `${base}skills/`) fail('.cursor-plugin/plugin.json', `skills must be "${base}skills/"`);
   }
   if (cursorPlugin?.logo && !existsSync(join(root, cursorPlugin.logo))) fail('.cursor-plugin/plugin.json', `logo ${cursorPlugin.logo} not found`);
 
@@ -187,18 +215,17 @@ export function validate(root) {
       if (claudePlugin[key] !== undefined && !/^https:\/\//.test(claudePlugin[key])) fail(f, `${key} must be an https URL`);
     }
     if (!claudePlugin.privacyPolicyUrl) fail(f, 'privacyPolicyUrl is required for a plugin that uses a remote MCP server');
-    const paths = [claudePlugin.mcpServers, claudePlugin.skills, claudePlugin.commands, claudePlugin.icon, ...(claudePlugin.agents ?? [])];
-    for (const p of paths.filter((x) => x !== undefined)) {
-      if (typeof p !== 'string' || !p.startsWith('./')) fail(f, `path ${JSON.stringify(p)} must start with ./`);
-      else if (!existsSync(join(pluginRoot, p))) fail(f, `path ${p} does not exist`);
+    const icon = claudePlugin.icon;
+    if (icon !== undefined) {
+      if (typeof icon !== 'string' || !icon.startsWith('./')) fail(f, `icon ${JSON.stringify(icon)} must start with ./`);
+      else if (!existsSync(join(pluginRoot, icon))) fail(f, `icon ${icon} does not exist`);
     }
-    if (claudePlugin.commands !== './commands/') fail(f, 'commands must be "./commands/"');
-    if (!Array.isArray(claudePlugin.agents)) fail(f, 'agents must list each agent file (directories are not accepted)');
-    else {
-      const listed = new Set(claudePlugin.agents.map((p) => p.replace(/^\.\/agents\//, '')));
-      for (const file of agentFiles) if (!listed.has(file)) fail(f, `agents does not list ./agents/${file}`);
-      for (const file of listed) if (!agentFiles.includes(file)) fail(f, `agents lists ./agents/${file}, which does not exist`);
+    for (const key of PLUGIN_MANIFEST_KEYS_REFUSED) {
+      if (claudePlugin[key] !== undefined) fail(f, `${key} must not be set; Claude Code finds components in the default folders, and the plugin directory flags this key`);
     }
+  }
+  for (const dir of ['skills', 'commands', 'agents', '.mcp.json']) {
+    if (!existsSync(join(pluginRoot, dir))) fail(inPlugin(dir), 'missing (Claude Code loads it from this default location)');
   }
   if (marketplace) {
     const entry = marketplace.plugins?.[0];
@@ -259,14 +286,6 @@ export function validate(root) {
     if (!knownTools.has(tool)) fail(file, `tool "${entry}" is not a tool the server exposes`);
     return tool;
   };
-  // Every Orangescrum tool must be listed under every prefix.
-  const checkAllPrefixes = (file, entries) => {
-    const listed = new Set(entries);
-    const tools = new Set(entries.map((e) => MCP_TOOL_PREFIXES.find((p) => e.startsWith(p)) && e.replace(/^mcp__.*?__/, '')).filter(Boolean));
-    for (const tool of tools) {
-      for (const p of MCP_TOOL_PREFIXES) if (!listed.has(p + tool)) fail(file, `lists ${tool} but not ${p}${tool}`);
-    }
-  };
 
   // Commands: frontmatter, and no pre-approved tools. The plugin directory
   // accepts allowed-tools only from Verified organizations, so every command
@@ -285,7 +304,6 @@ export function validate(root) {
     if (!SKILL_NAME.test(base.replace(/\.md$/, ''))) fail(file, 'file name must be lowercase words joined by hyphens');
     if (typeof fm.description !== 'string' || !fm.description) fail(file, 'description is required');
     if (fm.name !== undefined) fail(file, 'name is not a command field; the file name is the command name');
-    if (/\$ARGUMENTS/.test(text) && !fm['argument-hint']) fail(file, 'uses $ARGUMENTS, so argument-hint is required');
     if (fm['allowed-tools'] !== undefined || fm.allowedTools !== undefined) {
       fail(file, 'allowed-tools is refused by the plugin directory for unverified organizations; remove it');
     }
@@ -313,7 +331,6 @@ export function validate(root) {
       const tool = checkToolEntry(file, entry);
       if (tool && (destructiveTools.has(tool) || DESTRUCTIVE_VERB.test(tool))) fail(file, `agents may not use the destructive tool ${tool}`);
     }
-    checkAllPrefixes(file, tools);
   }
 
   // The docs list every skill and command.
@@ -335,6 +352,38 @@ export function validate(root) {
     else if (readFileSync(path, 'utf8').startsWith('#!')) fail(file, 'starts with #!, which the plugin directory refuses');
   }
   if (!existsSync(join(pluginRoot, 'README.md'))) fail(inPlugin('README.md'), 'missing');
+
+  // The plugin directory's policy check: no flagged words in any file the
+  // plugin ships, and web addresses only where they are needed.
+  for (const path of walk(pluginRoot)) {
+    const file = relative(root, path);
+    const base = file.split('/').pop();
+    if (base === 'LICENSE' || !PLUGIN_FILE.test(base)) continue;
+    const text = readFileSync(path, 'utf8');
+    text.split('\n').forEach((line, i) => {
+      for (const [pattern, what] of PLUGIN_BANNED) {
+        const m = line.match(pattern);
+        if (m) fail(`${file}:${i + 1}`, `contains "${m[0].trim()}" (${what}), which the plugin directory's policy check refuses`);
+      }
+    });
+    if (base.endsWith('.md') || base.endsWith('.svg')) {
+      for (const [url] of text.matchAll(/https?:\/\/[^\s"')<>]+/g)) {
+        if (base.endsWith('.svg') && url === 'http://www.w3.org/2000/svg') continue;
+        fail(file, `contains the web address ${url}; keep addresses in the top-level README or in plugin.json link fields`);
+      }
+    }
+  }
+  if (claudePlugin) {
+    const f = inPlugin('.claude-plugin/plugin.json');
+    const visit = (value, key) => {
+      if (typeof value === 'string') {
+        if (/https?:\/\//.test(value) && !PLUGIN_URL_FIELDS.has(key)) fail(f, `${key} holds a web address; only link fields may`);
+      } else if (value && typeof value === 'object') {
+        for (const [k, v] of Object.entries(value)) visit(v, k);
+      }
+    };
+    visit(claudePlugin, '');
+  }
 
   // Content rules and relative links across every text file.
   for (const path of walk(root)) {
@@ -367,6 +416,13 @@ export function validate(root) {
     tools: knownTools.size,
     endpoint,
   };
+}
+
+function compareSemver(a, b) {
+  const pa = a.split(/[.-]/).slice(0, 3).map(Number);
+  const pb = b.split(/[.-]/).slice(0, 3).map(Number);
+  for (let i = 0; i < 3; i++) if (pa[i] !== pb[i]) return pa[i] - pb[i];
+  return 0;
 }
 
 // Reads the simple YAML frontmatter used in this repository: `key: value`

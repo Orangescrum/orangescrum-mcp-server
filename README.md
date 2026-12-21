@@ -276,6 +276,8 @@ In Claude Code:
 /plugin install orangescrum@orangescrum
 ```
 
+On Claude Code 2.1.275 or later you can do both in one step: `/plugin install orangescrum --marketplace Orangescrum/orangescrum-mcp-server`.
+
 Then run `/orangescrum:connect`. It explains the sign-in and checks the connection with `get_current_user`.
 
 In Claude Cowork or Claude Desktop, open the plugins page, add the marketplace `Orangescrum/orangescrum-mcp-server`, and install **Orangescrum**. Menus change often; if a step does not match, use the app's own plugin help.
@@ -349,10 +351,11 @@ Each agent gets only the read tools it needs plus the few writes named above. No
 
 * **The commands are missing.** Run `/plugin` and check that **orangescrum** is installed and enabled. Then start a new session.
 * **Tools are missing or return "not authenticated".** Run `/mcp`, pick **plugin:orangescrum:orangescrum**, and choose **Authenticate**.
-* **You also added the server by hand.** If `claude mcp list` shows another server with the same URL, Claude Code uses that one and hides the plugin's copy. Both work: the commands and agents accept the tool names from a server added as `orangescrum` or from the claude.ai **Orangescrum** connector. If you named it differently, remove it with `claude mcp remove <name>` so the plugin's server is used.
+* **You also added the server by hand.** If `claude mcp list` shows another server with the same URL, Claude Code uses that one and hides the plugin's copy. Commands and skills still work, because they name tools without a prefix. The agents list only the plugin's own tool names (`mcp__plugin_orangescrum_orangescrum__<tool>`), so they need the plugin's server: remove the other one with `claude mcp remove <name>`.
 * **A tool returns `403` naming a scope.** You did not grant that scope. Reconnect and approve it. If it is not offered, your workspace admin has not allowed it.
 * **You can't see a project.** You connected a different workspace. Reconnect and pick the other one.
 * **`link-git-work` does nothing in Cowork or Claude Desktop.** It needs a git repository and a shell, so it works only in Claude Code.
+* **Why the plugin folder has no install steps.** Anthropic's plugin directory refuses plugins whose shipped files contain install steps, commands, or settings file names, so install and setup steps live only in this README.
 
 ---
 

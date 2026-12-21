@@ -2,18 +2,11 @@
 
 Work in Orangescrum from Claude: see your tasks, run standups, plan and close sprints, log time, run test plans, file defects, check release readiness, review risks, manage leave, write wiki pages, and plan program increments.
 
-The plugin connects Claude to the hosted Orangescrum MCP server at `https://mcp.orangescrum.com/mcp/partner`. You sign in with your Orangescrum account (OAuth), pick a workspace, and approve the scopes you want. Claude then works as you, with your own permissions.
+The plugin connects Claude to the hosted Orangescrum MCP server. You sign in with your Orangescrum account (OAuth), pick a workspace, and approve the scopes you want. Claude then works as you, with your own permissions.
 
-## Install
+## Get started
 
-In Claude Code:
-
-```
-/plugin marketplace add Orangescrum/orangescrum-mcp-server
-/plugin install orangescrum@orangescrum
-```
-
-Then run `/orangescrum:connect` to sign in and check the connection.
+Run `/orangescrum:connect` to sign in and check the connection.
 
 ## Commands
 
@@ -36,11 +29,8 @@ Claude asks before each Orangescrum call, and always before a change.
 * [Skills](skills/README.md) for every module, from sprint planning to PI planning.
 * Agents: `backlog-groomer`, `qa-test-runner`, and `release-manager`. They never get delete tools.
 
-## Links
+## Help
 
-* Documentation: https://helpdesk.orangescrum.com/guide/mcp/introduction
-* Support: https://github.com/Orangescrum/orangescrum-mcp-server/issues or support@orangescrum.com
-* Privacy policy: https://www.orangescrum.com/privacy-policy
-* Terms of service: https://www.orangescrum.com/terms-of-service
+Documentation, support, privacy policy, and terms of service are linked from the plugin's listing. You can also write to support@orangescrum.com.
 
 Licensed under Apache-2.0. See [LICENSE](LICENSE).

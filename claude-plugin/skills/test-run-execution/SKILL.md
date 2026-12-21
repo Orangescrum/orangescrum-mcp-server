@@ -41,7 +41,7 @@ record_test_result(item_ids=[<item id>], status="failed",
                    comment="Error 500 on submit", step_results=[{"i": 2, "status": "failed"}])
 ```
 
-Statuses: `untested`, `passed`, `failed`, `blocked`, `skipped`, `retest`. Several items with the same result can go in one call, but only from the same run. When the user shares automated test output (JUnit, pytest, Playwright), match each test to a run item by case title or id, show the mapping, and record only the matches the user confirms.
+Statuses: `untested`, `passed`, `failed`, `blocked`, `skipped`, `retest`. Several items with the same result can go in one call, but only from the same run. When the user shares automated test output (for example a JUnit XML report), match each test to a run item by case title or id, show the mapping, and record only the matches the user confirms.
 
 ### Step 5: Raise defects for failures
 

@@ -3,7 +3,7 @@ description: Create an Orangescrum task from a short description, after you conf
 argument-hint: "<title> [in <project>] [for <person>] [due <date>] [priority]"
 ---
 
-Create one Orangescrum task from this request: $ARGUMENTS
+Create one Orangescrum task from the user's request, given as the command arguments at the end of this prompt.
 
 1. Work out the title (short, imperative), project, assignee, due date (`YYYY-MM-DD`), priority (`low`, `medium`, or `high`), and a one-paragraph description. Ask for the project if it is missing.
 2. Find the project with `search_projects` and keep its numeric id. Find the assignee with `list_users`; if several people match, ask which. "Me" means the user from `get_current_user`. If the user names a type (bug, story), get its id from `list_task_types`.
